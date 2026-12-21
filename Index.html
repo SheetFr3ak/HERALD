@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📯 HERALD</title>
+<!--
+  ============================================================================
+  📯 HERALD: Hub for Event Reminders, Alliance Legions &amp; Duties 📯
+  Index.html  ·  v.1.0.2 "Lookout"  (formerly W.A.T.C.H.)
+  Made By Project Sheet/Fr3aks, KS ID Number: 58403730
+  ============================================================================
+  The page players see. One file on purpose (HTML + CSS + JS) because Apps
+  Script serves a single HTML file most reliably.
+
+  WHY IT WORKS THE WAY IT DOES
+   - Times are ALWAYS held as UTC milliseconds. They are converted to the
+     player's zone only when drawn, using the browser's Intl API. That is what
+     makes daylight-saving changes correct without any lookup tables.
+   - A slot is a number: minutes after that day's 00:00 UTC (first edge slot
+     is -15). This matches Code.gs exactly, so nothing is lost in translation.
+   - The look is the P.R.I.S.M. dark theme so the portals feel like one family.
+   - The Quick Clock needs no sign-in. Only saving needs one.
+  ============================================================================
+-->
+<style>
+/* ---- Theme: same variables as P.R.I.S.M. so the family matches ---- */
+:root{--bg:#121212;--card:#1e1e1e;--card-alt:#242424;--accent1:#bb86fc;--accent2:#03dac6;--info:#4fc3f7;--gold:#ffd54f;--text:#e8e8e8;--muted:#a0a0a0;--soft:#bdbdbd;--line:#333;--danger:#cf6679;--ok:#81c784;--warn:#ffb74d;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5}
+a{color:var(--accent1)}
+button,input,select,textarea{font-family:inherit}
+h1,h2{margin:0}
+header{border-bottom:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.brand-badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:700;letter-spacing:.5px}
+.brand-badge .sf{background:linear-gradient(135deg,#b026ff,#00f2d6);color:#000;font-size:11px;padding:2px 6px;border-radius:4px;font-weight:900}
+.site-title{font-size:16px;font-weight:700;line-height:1.3}
+.site-sub{margin:2px 0 0;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.3px}
+.acro{background:linear-gradient(135deg,#b026ff,#00f2d6);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:1px}
+.mode-toggle{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.mode-toggle{flex-wrap:wrap;justify-content:center}
+.mode-toggle button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--soft);font-size:15px;cursor:pointer}
+.mode-toggle button[aria-checked="true"]{background:var(--accent1);color:#1a1a1a;font-weight:700}
+.sub{margin:0;font-size:12px;color:var(--muted)}
+.pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #2b5a72;background:rgba(79,195,247,.08);color:var(--info);font-family:var(--mono);font-weight:700}
+.pill.ok{border-color:#2e5e34;background:rgba(129,199,132,.08);color:var(--ok);font-family:inherit;font-weight:400}
+.pill.warn{border-color:#6b4f1d;background:rgba(255,183,77,.08);color:var(--warn);font-family:inherit;font-weight:400}
+.pill.bad{border-color:#6b2a35;background:rgba(207,102,121,.08);color:var(--danger);font-family:inherit;font-weight:400}
+main{max-width:620px;margin:0 auto;padding:20px 16px;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2{font-size:16px;display:flex;align-items:center;gap:4px}
+.clock{font-family:var(--mono);font-size:48px;font-weight:700;line-height:1.1;letter-spacing:-1px}
+.clock .s{font-size:28px;color:var(--muted)}.clock .ap{font-size:20px;color:var(--accent1)}
+.date{font-size:15px;color:var(--soft)}
+.small{font-size:13px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid #444;border-radius:4px;background:var(--card-alt);color:var(--text);font-size:15px;cursor:pointer}
+.btn.pri{background:var(--accent1);border-color:var(--accent1);color:#1a1a1a;font-weight:600}
+.btn.teal{background:transparent;border-color:var(--accent2);color:var(--accent2)}
+.btn.ghost{background:transparent;color:var(--soft)}
+.btn.dng{background:transparent;border-color:var(--danger);color:#e88a9a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.slot:focus-visible,.tab:focus-visible,.tipb:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent1);outline-offset:2px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0}
+.field label{font-size:12px;color:var(--muted)}
+input,select{background:var(--card-alt);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:4px;min-height:44px;width:100%;min-width:0;font-size:16px}
+input.mono{font-family:var(--mono)}
+.tipb{width:44px;height:44px;margin:-10px -8px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;cursor:pointer;padding:0}
+.tipb span{width:20px;height:20px;border-radius:50%;border:1.5px solid #777;color:var(--soft);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tipb[aria-expanded="true"] span{border-color:var(--accent1);color:var(--accent1)}
+.tipbox{background:#2d2d2d;border:1px solid #555;border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.result{background:var(--card-alt);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.result .big{font-family:var(--mono);font-size:32px;font-weight:700;color:var(--accent2);line-height:1.2}
+.tabs{display:flex;gap:4px}
+.tab{flex:1 1 0;min-width:0;min-height:56px;padding:4px 2px;border-radius:4px;background:transparent;border:1px solid var(--line);color:var(--soft);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25}
+.tab b{font-size:13px}.tab i{font-size:11px;font-style:normal}
+.tab[aria-pressed="true"]{background:rgba(187,134,252,.16);border-color:var(--accent1);color:var(--text)}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools .btn{font-size:14px;padding:8px 12px}
+.banner{border:1px dashed var(--accent1);background:rgba(187,134,252,.10);border-radius:6px;padding:10px 12px;font-size:13px}
+.grid{display:flex;flex-direction:column;gap:4px}
+.div{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--accent1);background:#2a2238;padding:6px 10px;border-radius:4px;margin-top:4px}
+.slot{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;border-radius:6px;background:var(--card-alt);border:1px solid var(--line);color:var(--text);text-align:left;cursor:pointer;font-size:16px}
+.slot .box{width:22px;height:22px;border-radius:4px;border:2px solid #666;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.slot .lt{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.slot .lt b{font-size:17px}.slot .lt em{font-style:normal;font-size:11px;font-weight:700;color:var(--gold)}
+.slot .ut{font-family:var(--mono);font-size:13px;color:var(--info)}
+.slot[aria-pressed="true"]{background:rgba(3,218,198,.12);border-color:var(--accent2)}
+.slot[aria-pressed="true"] .box{background:var(--accent2);border-color:var(--accent2)}
+.slot.start{border:2px dashed var(--accent1);background:rgba(187,134,252,.14)}
+.slot.start .lt em{color:var(--accent1)}
+.gap{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border-radius:6px;background:transparent;border:1px dashed #444;color:var(--muted);text-align:left;cursor:pointer;font-size:13px}
+.sum{background:var(--card-alt);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
+pre.copy{margin:0;background:#161616;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word;user-select:text}
+.asg{border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.asg .when{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent2)}
+.two{display:flex;gap:8px}.two .btn{flex:1 1 0;min-width:0;font-size:14px;padding:8px 6px}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:600;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:50}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border:1px solid #444;border-radius:8px;padding:18px;width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--soft);font-size:13px;cursor:pointer}
+.match{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 12px;border-radius:6px;background:var(--card-alt);border:1px solid var(--line);color:var(--text);text-align:left;cursor:pointer;width:100%}
+.match small{display:block;color:var(--muted);font-size:12px}
+.seg{display:flex;gap:4px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--soft);border-radius:4px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:rgba(187,134,252,.16);border-color:var(--accent1);color:var(--text)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2d2d2d;border:1px solid #555;color:var(--text);padding:10px 16px;border-radius:8px;font-size:14px;z-index:99;max-width:90%;display:none;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.toast.err{border-color:var(--danger)}.toast.ok{border-color:var(--ok)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;text-align:center;padding:12px 16px}
+footer strong{color:var(--accent1)}
+.hide{display:none!important}
+.cnt{font-family:var(--mono);color:var(--info)}
+.ev{border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--card-alt)}
+.ev.mine{border-color:var(--accent2)}
+.ev .when{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent2)}
+.row2{display:flex;gap:12px;flex-wrap:wrap}.row2>.field{min-width:130px}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--accent1)}
+textarea{background:var(--card-alt);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:4px;width:100%;font-size:16px}
+@media (max-width:380px){.clock{font-size:40px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand-badge"><span class="sf">SF</span><span style="color:var(--accent1)">Sheet/Fr3aks</span></div>
+  <h1 class="site-title">📯 <span class="acro">HERALD</span></h1>
+  <p class="site-sub">Hub for Event Reminders, Alliance Legions &amp; Duties</p>
+  <div class="mode-toggle" role="radiogroup" aria-label="View mode">
+    <button type="button" role="radio" id="mQuick" aria-checked="true">Quick Clock</button>
+    <button type="button" role="radio" id="mEvents" aria-checked="false">My Events</button>
+    <button type="button" role="radio" id="mFull" aria-checked="false">Full Schedule</button>
+    <button type="button" role="radio" id="mLead" aria-checked="false" class="hide">Leader Panel</button>
+  </div>
+  <p class="sub">Quick Clock: clocks &amp; converter · My Events: your reminders' schedule · Full Schedule: KvK prep availability</p>
+  <span class="pill" id="statusPill">Loading…</span>
+</header>
+
+<main>
+<!-- ============================ QUICK CLOCK ============================ -->
+<div id="viewQuick" style="display:contents">
+  <section class="card">
+    <div class="row"><h2>Your time</h2><span class="pill ok" id="tzSrc">From your device</span></div>
+    <div class="clock" id="locClock">--:--</div>
+    <div class="date" id="locDate"></div>
+    <div class="small" id="locZone">Your time zone: <strong id="zoneName" style="color:var(--text)">…</strong> <span id="zoneOff"></span>
+      <button type="button" class="tipb" data-tip="Your clock follows your device. If it looks wrong, check that your phone's date &amp; time is set to automatic, or tap Change time zone and pick your city." aria-label="Help: finding your time zone" aria-expanded="false"><span>?</span></button>
+    </div>
+    <div class="tools"><button type="button" class="btn teal" id="btnTz">Not right? Change time zone</button><button type="button" class="btn ghost hide" id="btnTzAuto">Use my device time</button></div>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>UTC · game server time
+      <button type="button" class="tipb" data-tip="UTC is the one clock the whole game uses. Every slot is set in UTC, so we always convert from it. It does not change for daylight saving." aria-label="Help: what is UTC" aria-expanded="false"><span>?</span></button></h2>
+      <span class="pill">UTC</span></div>
+    <div class="clock" id="utcClock" style="color:var(--info)">--:--</div>
+    <div class="date" id="utcDate"></div>
+    <div class="small" id="nextDay"></div>
+  </section>
+
+  <section class="card">
+    <h2>Convert a UTC time</h2>
+    <div class="two" style="gap:12px">
+      <div class="field"><label for="cvT">UTC time (24h)</label><input id="cvT" class="mono" value="18:45" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+      <div class="field"><label for="cvD">UTC day</label><select id="cvD"></select></div>
+    </div>
+    <div><button type="button" class="btn ghost" id="cvNow">Use current UTC time</button></div>
+    <div class="result" id="cvOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>Planning your week?</h2>
+    <p class="small" style="margin:0;font-size:14px;color:var(--soft)">Open the Full Schedule to mark every slot you could play, day by day, then copy it for the bot.</p>
+    <div><button type="button" class="btn pri" id="goFull">Open Full Schedule</button></div>
+  </section>
+</div>
+
+<!-- ============================ MY EVENTS ============================ -->
+<div id="viewEvents" style="display:none">
+  <section class="card" id="evKd"></section>
+  <section class="card">
+    <div class="row"><h2>Event schedule
+      <button type="button" class="tipb" data-tip="Times are shown in your own time zone, with the UTC time beside them. Sign in to see which events are yours (your alliance and legion) and to get reminders." aria-label="Help: event schedule" aria-expanded="false"><span>?</span></button></h2>
+      <div class="seg" id="evFilter" style="width:auto"></div></div>
+    <p class="small" id="evNote" style="margin:0"></p>
+    <div id="evList" style="display:flex;flex-direction:column;gap:10px"></div>
+  </section>
+</div>
+
+<!-- ============================ FULL SCHEDULE ============================ -->
+<div id="viewFull" style="display:none">
+  <section class="card" id="kdFull"></section>
+  <section class="card" id="profCard"></section>
+  <section class="card hide" id="noEvt">
+    <h2>No KvK prep scheduled yet</h2>
+    <p class="small" style="margin:0;font-size:14px;color:var(--soft)">A leader of your kingdom has not added the next KvK prep week. Check My Events later, or ask a leader.</p>
+  </section>
+
+  <section class="card" id="evCard">
+    <div class="field"><label for="cycSel">Prep event</label><select id="cycSel"></select></div>
+    <div id="cycState"></div>
+    <p class="small" style="margin:0" id="cycNote"></p>
+  </section>
+
+  <section class="card" id="dayCard">
+    <div>
+      <h2><span id="dayHead"></span>
+        <button type="button" class="tipb" id="dayTip" data-tip="" aria-label="Help: this day" aria-expanded="false"><span>?</span></button></h2>
+      <span class="small" style="color:var(--gold)" id="dayTitle"></span>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Choose a day"></div>
+    <div class="tools">
+      <button type="button" class="btn" id="btnRange" aria-pressed="false">Select a time range</button>
+      <button type="button" class="btn ghost" id="btnCopyDay">Copy another day…</button>
+      <button type="button" class="btn dng" id="btnClear">Clear day</button>
+      <button type="button" class="btn ghost" id="btnCollapse">Collapse empty stretches</button>
+    </div>
+    <div class="banner hide" id="rangeBanner"></div>
+    <div class="grid" id="grid"></div>
+
+    <div class="sum">
+      <div class="row"><strong id="dayCount"></strong><span class="small" id="weekCount"></span></div>
+      <span class="small" id="dirtyMsg"></span>
+      <button type="button" class="btn pri" id="btnSave">Save my availability</button>
+      <button type="button" class="btn teal" id="btnCopy">Copy my availability (UTC)</button>
+    </div>
+    <div>
+      <span class="small">What gets copied, in UTC for the bot</span>
+      <pre class="copy" id="copyPrev"></pre>
+    </div>
+  </section>
+
+  <section class="card" id="asgCard">
+    <details id="asgBox">
+      <summary><span>Your assigned slot <span class="small" style="font-weight:400">· optional</span></span><span aria-hidden="true">⌄</span></summary>
+      <p class="small">The bot decides your final slot. Once you have it, pick it here for each day to get a calendar reminder.</p>
+      <div id="asgList" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div style="margin-top:12px"><button type="button" class="btn" id="btnAsgAll">Add all my assigned slots</button></div>
+      <p class="small">iPhone: the file adds a 15-minute alert. Android/desktop: Google Calendar uses your calendar's default alert. Press Save to keep your picks.</p>
+    </details>
+  </section>
+</div>
+
+<!-- ============================ LEADER PANEL ============================ -->
+<div id="viewLead" style="display:none">
+  <section class="card">
+    <div class="row"><h2>Leader Panel</h2><div class="field" style="flex:0 1 220px"><label for="ldKd">Kingdom</label><select id="ldKd"></select></div></div>
+    <div class="seg" id="ldTabs">
+      <button type="button" data-t="events" aria-pressed="true">Events</button>
+      <button type="button" data-t="roster" aria-pressed="false">Roster</button>
+      <button type="button" data-t="slots" aria-pressed="false">Slots</button>
+      <button type="button" data-t="settings" aria-pressed="false">Settings</button>
+    </div>
+  </section>
+  <section class="card" id="ldBody"><p class="small">Loading…</p></section>
+</div>
+</main>
+
+<footer>📯 HERALD · Made By <strong>Project Sheet/Fr3aks</strong>, KS ID Number: <strong>58403730</strong> · <span id="ver">v.1.0.2 · Lookout</span></footer>
+
+<!-- ============================ MODALS ============================ -->
+<div class="modal-bg" id="mTz" role="dialog" aria-modal="true" aria-labelledby="mTzH"><div class="modal">
+  <div class="row"><h2 id="mTzH" style="font-size:18px">Change your time zone</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="small">Not sure which one is yours?
+    <button type="button" class="tipb" data-tip="Search for the biggest city near you. Or use the device button: the portal reads the zone your phone already uses." aria-label="Help" aria-expanded="false"><span>?</span></button></div>
+  <button type="button" class="btn teal" id="tzDevice">Use my device's time zone</button>
+  <div class="field"><label for="tzQ">Search a city or zone</label><input id="tzQ" autocomplete="off" placeholder="e.g. Kathmandu, London, Asia/Tokyo"></div>
+  <div id="tzMatches" style="display:flex;flex-direction:column;gap:6px"></div>
+  <div id="tzNote" class="small" style="color:var(--soft)"></div>
+  </div></div>
+
+<div class="modal-bg" id="mAuth" role="dialog" aria-modal="true" aria-labelledby="mAuthH"><div class="modal">
+  <div class="row"><h2 id="mAuthH" style="font-size:18px">Sign in to save</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="seg" id="authSeg"><button type="button" data-a="in" aria-pressed="true">Sign in</button><button type="button" data-a="new" aria-pressed="false">New player</button><button type="button" data-a="forgot" aria-pressed="false">Forgot code</button></div>
+  <div id="aIn" style="display:flex;flex-direction:column;gap:10px">
+    <div class="field"><label for="siId">KS ID</label><input id="siId" class="mono" inputmode="numeric" autocomplete="username"></div>
+    <div class="field"><label for="siCode">Edit code <button type="button" class="tipb" data-tip="Your edit code is the private code you chose when you registered. It is not your game password." aria-label="Help: edit code" aria-expanded="false"><span>?</span></button></label><input id="siCode" type="password" autocomplete="current-password"></div>
+    <button type="button" class="btn pri" id="siGo">Sign in</button>
+  </div>
+  <div id="aNew" style="display:none;flex-direction:column;gap:10px">
+    <div class="field"><label for="nId">KS ID (digits)</label><input id="nId" class="mono" inputmode="numeric"></div>
+    <div class="field"><label for="nName">In-game name</label><input id="nName" maxlength="24"></div>
+    <div class="field"><label for="nKd">Kingdom</label><select id="nKd"></select></div>
+    <div class="field"><label for="nAl">Alliance (optional, a leader confirms it)</label><select id="nAl"></select></div>
+    <div class="field"><label for="nCode">Choose an edit code (6–32 characters)</label><input id="nCode" type="password" autocomplete="new-password"></div>
+    <button type="button" class="btn pri" id="nGo">Create my player</button>
+  </div>
+  <div id="aForgot" style="display:none;flex-direction:column;gap:10px">
+    <p class="small" style="margin:0">Only works if you added and verified a reset email. Otherwise ask an admin to reset your code.</p>
+    <div class="field"><label for="fId">KS ID</label><input id="fId" class="mono" inputmode="numeric"></div>
+    <button type="button" class="btn" id="fSend">Email me a code</button>
+    <div id="fStep2" style="display:none;flex-direction:column;gap:10px">
+      <div class="field"><label for="fOtp">6-digit code from the email</label><input id="fOtp" class="mono" inputmode="numeric" maxlength="6"></div>
+      <div class="field"><label for="fNew">New edit code</label><input id="fNew" type="password" autocomplete="new-password"></div>
+      <button type="button" class="btn pri" id="fGo">Set new code</button>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal-bg" id="mEmail" role="dialog" aria-modal="true" aria-labelledby="mEmailH"><div class="modal">
+  <div class="row"><h2 id="mEmailH" style="font-size:18px">Reset email</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <p class="small" style="margin:0">Optional. Used only to email you a code if you forget your edit code. It is never shown to anyone else.</p>
+  <div class="field"><label for="eAddr">Email address</label><input id="eAddr" type="email" autocomplete="email"></div>
+  <button type="button" class="btn" id="eSend">Send code</button>
+  <div id="eStep2" style="display:none;flex-direction:column;gap:10px">
+    <div class="field"><label for="eOtp">6-digit code</label><input id="eOtp" class="mono" inputmode="numeric" maxlength="6"></div>
+    <button type="button" class="btn pri" id="eGo">Verify</button>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--line);width:100%">
+  <div class="small">Change your edit code</div>
+  <div class="two" style="gap:12px"><div class="field"><label for="cOld">Current</label><input id="cOld" type="password"></div><div class="field"><label for="cNew">New</label><input id="cNew" type="password"></div></div>
+  <button type="button" class="btn" id="cGo">Change edit code</button>
+  <hr style="border:0;border-top:1px solid var(--line);width:100%">
+  <div class="small">Delete my data (removes your player, roster entry and saved availability for good)</div>
+  <div class="field"><label for="dCode">Your edit code</label><input id="dCode" type="password"></div>
+  <button type="button" class="btn dng" id="dGo">Delete everything about me</button>
+</div></div>
+
+<div class="modal-bg" id="mCopyDay" role="dialog" aria-modal="true" aria-labelledby="mCdH"><div class="modal">
+  <div class="row"><h2 id="mCdH" style="font-size:18px">Copy another day</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <p class="small" style="margin:0">Copies that day's slots onto the day you are viewing (it replaces what is there).</p>
+  <div id="cdList" style="display:flex;flex-direction:column;gap:6px"></div>
+</div></div>
+
+<div class="modal-bg" id="mConfirm" role="dialog" aria-modal="true" aria-labelledby="mCfH"><div class="modal">
+  <h2 id="mCfH" style="font-size:18px">Clear this day?</h2>
+  <p class="small" style="margin:0" id="cfMsg"></p>
+  <div class="two"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn dng" id="cfGo">Clear day</button></div>
+</div></div>
+
+<div class="modal-bg" id="mEv" role="dialog" aria-modal="true" aria-labelledby="mEvH"><div class="modal">
+  <div class="row"><h2 id="mEvH" style="font-size:18px">Add event</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="field"><label for="evType">Event type</label><select id="evType"></select></div>
+  <div id="evAudBox" class="row2">
+    <div class="field"><label for="evAud">Who is it for</label><select id="evAud"><option value="Kingdom">Whole kingdom</option><option value="Alliance">One alliance</option><option value="Legion">One legion</option></select></div>
+    <div class="field" id="evAlBox"><label for="evAl">Alliance</label><select id="evAl"></select></div>
+    <div class="field" id="evLgBox"><label for="evLg">Legion</label><select id="evLg"><option value="1">Legion 1</option><option value="2">Legion 2</option></select></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label for="evDate">Date (UTC)</label><input id="evDate" type="date"></div>
+    <div class="field"><label for="evTime">Time (UTC, 24h)</label><input id="evTime" type="time"></div>
+    <div class="field" id="evDurBox"><label for="evDur">Length (minutes)</label><input id="evDur" type="number" min="5" max="4320" value="60"></div>
+  </div>
+  <div class="small" id="evPrev"></div>
+  <div class="field"><label for="evNote2">Note (optional, shown to players)</label><input id="evNote2" maxlength="200"></div>
+  <div class="field" id="evStatBox"><label for="evStat">Status</label><select id="evStat"></select></div>
+  <button type="button" class="btn pri" id="evSave">Save event</button>
+</div></div>
+
+<div class="modal-bg" id="mAsk" role="dialog" aria-modal="true" aria-labelledby="mAskH"><div class="modal">
+  <h2 id="mAskH" style="font-size:18px">Please confirm</h2>
+  <p class="small" style="margin:0" id="askMsg"></p>
+  <div class="two"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn dng" id="askGo">Confirm</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* =====================================================================
+ * BASICS
+ * ===================================================================== */
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function p2(n) { return ('0' + n).slice(-2); }
+var DAY_TITLES = { 1: 'Chief Minister (Construction)', 2: 'Chief Minister (Research)', 3: 'No Title', 4: 'Noble Advisor (Troop Training)', 5: 'Chief Minister or Noble Advisor' };
+var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var DAY_MS = 864e5;
+
+/* Cities for the time zone picker. Offsets are worked out live, so DST is always right. */
+var CITIES = [
+ ['Honolulu','Pacific/Honolulu'],['Anchorage','America/Anchorage'],['Los Angeles','America/Los_Angeles'],['Vancouver','America/Vancouver'],['Phoenix','America/Phoenix'],['Denver','America/Denver'],['Mexico City','America/Mexico_City'],['Chicago','America/Chicago'],['New York','America/New_York'],['Toronto','America/Toronto'],['Bogotá','America/Bogota'],['Lima','America/Lima'],['Caracas','America/Caracas'],['Halifax','America/Halifax'],['Santiago','America/Santiago'],['Buenos Aires','America/Argentina/Buenos_Aires'],['São Paulo','America/Sao_Paulo'],['St. John\'s','America/St_Johns'],['Reykjavik','Atlantic/Reykjavik'],['London','Europe/London'],['Dublin','Europe/Dublin'],['Lisbon','Europe/Lisbon'],['Lagos','Africa/Lagos'],['Madrid','Europe/Madrid'],['Paris','Europe/Paris'],['Berlin','Europe/Berlin'],['Rome','Europe/Rome'],['Stockholm','Europe/Stockholm'],['Warsaw','Europe/Warsaw'],['Cairo','Africa/Cairo'],['Athens','Europe/Athens'],['Istanbul','Europe/Istanbul'],['Johannesburg','Africa/Johannesburg'],['Nairobi','Africa/Nairobi'],['Moscow','Europe/Moscow'],['Riyadh','Asia/Riyadh'],['Tehran','Asia/Tehran'],['Dubai','Asia/Dubai'],['Karachi','Asia/Karachi'],['Mumbai','Asia/Kolkata'],['Kathmandu','Asia/Kathmandu'],['Dhaka','Asia/Dhaka'],['Bangkok','Asia/Bangkok'],['Jakarta','Asia/Jakarta'],['Singapore','Asia/Singapore'],['Manila','Asia/Manila'],['Hong Kong','Asia/Hong_Kong'],['Perth','Australia/Perth'],['Seoul','Asia/Seoul'],['Tokyo','Asia/Tokyo'],['Adelaide','Australia/Adelaide'],['Brisbane','Australia/Brisbane'],['Sydney','Australia/Sydney'],['Auckland','Pacific/Auckland'],['Chatham Islands','Pacific/Chatham'],['Fiji','Pacific/Fiji'],['UTC','UTC']
+];
+
+/* =====================================================================
+ * STATE
+ * ===================================================================== */
+var S = {
+  tz: '', tzSrc: 'auto', device: '', token: '', profile: null,
+  cycles: [], cycleId: '', day: 1, view: 'quick',
+  sel: {}, asg: {}, dirty: false, hadLocal: false,
+  range: false, rangeStart: null, collapse: false, open: {},
+  version: 'v.1.0.2', release: 'Lookout', loaded: false, pendingSave: false,
+  kingdoms: [], kingdom: '', events: [], asgTouched: {}, evFilter: 'mine',
+  lead: null, ldTab: 'events', ldKd: '', ldDay: 1, ldEvent: '', ldSlots: null, ldEdit: null, ask: null
+};
+function resetDays() { S.asgTouched = {}; for (var d = 1; d <= 5; d++) { S.sel[d] = {}; S.asg[d] = null; } }
+resetDays();
+
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+
+/* =====================================================================
+ * TIME HELPERS — everything is UTC milliseconds until the moment of display
+ * ===================================================================== */
+function tzOffsetMin(tz, ms) {                 // minutes the zone is ahead of UTC at that instant
+  var f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  var p = {}; f.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+  var asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60000);
+}
+function offLabel(min) { var s = min < 0 ? '−' : '+', a = Math.abs(min); return 'UTC' + s + p2(Math.floor(a / 60)) + ':' + p2(a % 60); }
+function fmtTime(ms, tz, secs) {
+  var o = { timeZone: tz, hour: 'numeric', minute: '2-digit' }; if (secs) o.second = '2-digit';
+  return new Intl.DateTimeFormat(undefined, o).format(new Date(ms));
+}
+function fmtDate(ms, tz, long) {
+  return new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: long ? 'long' : 'short', month: long ? 'long' : 'short', day: 'numeric', year: long ? 'numeric' : undefined }).format(new Date(ms));
+}
+function localDayKey(ms, tz) { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms)); }
+function utcHM(min) { var m = ((min % 1440) + 1440) % 1440; return p2(Math.floor(m / 60)) + ':' + p2(m % 60); }
+function detectTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } }
+function tzOk(tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; } }
+
+/* =====================================================================
+ * SLOTS
+ * ===================================================================== */
+function offsetsFor(day) { var a = [-15], max = day === 5 ? 2025 : 1425; for (var o = 15; o <= max; o += 30) a.push(o); return a; }
+function lastOff(day) { return day === 5 ? 2025 : 1425; }
+function cyc() { for (var i = 0; i < S.cycles.length; i++) if (S.cycles[i].id === S.cycleId) return S.cycles[i]; return S.cycles[0]; }
+function dayStart(day) { return cyc().start + (day - 1) * DAY_MS; }
+/* The part of a slot that actually counts: edge slots are only 15 minutes. */
+function slotWin(day, o) {
+  var first = o === -15, last = o === lastOff(day);
+  var s = first ? 0 : o, e = last ? o + 15 : o + 30;
+  return { s: s, e: e, edge: first || last };
+}
+function selCount(d) { return Object.keys(S.sel[d]).length; }
+
+/* =====================================================================
+ * SERVER CALLS
+ * ===================================================================== */
+function call(name) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (res) {
+    if (!window.google || !google.script || !google.script.run) { res({ ok: false, error: 'Server not reachable. Open the web app link.' }); return; }
+    var r = google.script.run.withSuccessHandler(function (v) { res(v || { ok: false, error: 'No answer from the server.' }); })
+      .withFailureHandler(function (e) { res({ ok: false, error: (e && e.message) || 'Network problem. Try again.' }); });
+    r[name].apply(r, args);
+  });
+}
+var tT;
+function toast(msg, kind) {
+  var t = $('#toast'); t.textContent = msg; t.className = 'toast ' + (kind || ''); t.style.display = 'block';
+  clearTimeout(tT); tT = setTimeout(function () { t.style.display = 'none'; }, 3800);
+}
+function busy(btn, on) { if (btn) { btn.disabled = !!on; } }
+
+/* =====================================================================
+ * TIPS (? bubbles)
+ * ===================================================================== */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('.tipb') : null;
+  if (!b) return;
+  e.preventDefault();
+  var host = b.parentNode, box = b.__box;
+  if (box && box.parentNode) { box.parentNode.removeChild(box); b.__box = null; b.setAttribute('aria-expanded', 'false'); return; }
+  box = document.createElement('div'); box.className = 'tipbox'; box.setAttribute('role', 'tooltip');
+  box.innerHTML = b.getAttribute('data-tip');
+  var anchor = host.closest('.row, h2, .small, label') || host;
+  if (anchor.tagName === 'H2' && anchor.parentNode.classList.contains('row')) anchor = anchor.parentNode;
+  (anchor.parentNode || host).insertBefore(box, anchor.nextSibling);
+  b.__box = box; b.setAttribute('aria-expanded', 'true');
+});
+
+/* =====================================================================
+ * QUICK CLOCK
+ * ===================================================================== */
+function tickClocks() {
+  var now = Date.now();
+  var lt = fmtTime(now, S.tz, true), m = lt.match(/^(.*?)(\d{1,2}:\d{2})(:\d{2})(.*)$/);
+  $('#locClock').innerHTML = m ? esc(m[1] + m[2]) + '<span class="s">' + esc(m[3]) + '</span>' + (m[4].trim() ? ' <span class="ap">' + esc(m[4].trim()) + '</span>' : '') : esc(lt);
+  $('#locDate').textContent = fmtDate(now, S.tz, true);
+  var u = new Date(now);
+  $('#utcClock').innerHTML = p2(u.getUTCHours()) + ':' + p2(u.getUTCMinutes()) + '<span class="s">:' + p2(u.getUTCSeconds()) + '</span>';
+  $('#utcDate').textContent = fmtDate(now, 'UTC', true);
+  var nextMid = Date.UTC(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate() + 1);
+  var sameDay = localDayKey(nextMid, S.tz) === localDayKey(now, S.tz);
+  $('#nextDay').innerHTML = 'The next UTC day starts at <strong style="color:var(--gold)">' + esc(fmtTime(nextMid, S.tz)) + '</strong> your time ' + (sameDay ? 'today' : 'tomorrow') + '.';
+}
+function renderZoneLine() {
+  $('#zoneName').textContent = S.tz;
+  $('#zoneOff').textContent = '(' + offLabel(tzOffsetMin(S.tz, Date.now())) + ')';
+  $('#tzSrc').textContent = S.tzSrc === 'auto' ? 'From your device' : 'Set by you';
+  $('#btnTzAuto').classList.toggle('hide', S.tzSrc === 'auto');   // the way back to the device clock only shows after an override
+}
+function fillConvDays() {
+  var sel = $('#cvD'), now = new Date(), base = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()), html = '';
+  [0, -1, 1, 2].forEach(function (d) { var ms = base + d * DAY_MS; html += '<option value="' + ms + '">' + esc(fmtDate(ms, 'UTC')) + (d === 0 ? ' (today)' : '') + '</option>'; });
+  sel.innerHTML = html;
+}
+function slotLabelFor(min) {   // the 30-minute slot a UTC minute-of-day falls in
+  var m = ((min % 1440) + 1440) % 1440;
+  if (m < 15) return { text: '00:00–00:15 UTC', edge: true };
+  if (m >= 1425) return { text: '23:45–00:00 UTC', edge: true };
+  var s = Math.floor((m - 15) / 30) * 30 + 15;
+  return { text: utcHM(s) + '–' + utcHM(s + 30) + ' UTC', edge: false };
+}
+function runConvert() {
+  var v = $('#cvT').value.trim().replace('.', ':'), out = $('#cvOut');
+  var m = v.match(/^(\d{1,2}):?(\d{2})$/);
+  if (!m || +m[1] > 23 || +m[2] > 59) { out.innerHTML = '<span class="small">Type a time like 18:45 (24-hour, UTC).</span>'; return; }
+  var min = (+m[1]) * 60 + (+m[2]), ms = +$('#cvD').value + min * 60000;
+  var sl = slotLabelFor(min), dayTxt = '';
+  var cs = S.cycles.filter(function (c) { return ms >= c.start && ms <= c.prepEnd; })[0];
+  if (cs) { var dn = Math.floor((ms - cs.start) / DAY_MS) + 1; dayTxt = ' · Prep Day ' + dn; }
+  out.innerHTML = '<span class="small">That is, for you</span><span class="big">' + esc(fmtTime(ms, S.tz)) + '</span>' +
+    '<span style="font-size:14px;color:var(--soft)">' + esc(fmtDate(ms, S.tz)) + ' · ' + esc(S.tz) + '</span>' +
+    '<span class="small" style="margin-top:4px">Game slot ' + esc(sl.text) + esc(dayTxt) + (sl.edge ? ' · edge slot, only 15 min counts' : '') + '</span>';
+}
+
+/* =====================================================================
+ * TIME ZONE PICKER
+ * ===================================================================== */
+/* WHY: the device clock is the source of truth. It is read again on every visit,
+ * every sign-in and whenever the page comes back to the front, so a player who
+ * travels is never stuck on an old zone. Only a zone the player picks on purpose
+ * is remembered (key watch_tzov), and "Use my device time" removes it again.
+ * The server copy (used later by the Discord bot) is refreshed each time. */
+function setTz(tz, src) {
+  if (src === 'auto') { tz = detectTz(); store('watch_tzov', ''); }
+  else { if (!tzOk(tz)) { toast('That time zone is not recognised.', 'err'); return; } store('watch_tzov', tz); }
+  S.tz = tz; S.tzSrc = src === 'auto' ? 'auto' : 'chosen';
+  if (S.token) call('api_setTz', S.device, S.token, tz);
+  renderZoneLine(); tickClocks(); runConvert(); if (S.loaded) renderFull(); if (S.events && S.events.length) renderEvents();
+}
+function tzList() {
+  var now = Date.now();
+  return CITIES.map(function (c) { return { name: c[0], tz: c[1], off: tzOffsetMin(c[1], now) }; });
+}
+function renderTzPicker() {
+  var q = $('#tzQ').value.trim().toLowerCase(), list = tzList(), html = '';
+  var all = [];
+  try { all = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []).map(function (z) { return { name: z.split('/').pop().replace(/_/g, ' '), tz: z }; }); } catch (e) {}
+  var pool = list.concat(all.filter(function (a) { return !list.some(function (l) { return l.tz === a.tz; }); }));
+  var hits = q ? pool.filter(function (c) { return c.name.toLowerCase().indexOf(q) > -1 || c.tz.toLowerCase().indexOf(q) > -1; }).slice(0, 8) : [];
+  hits.forEach(function (c) { if (c.off === undefined) c.off = tzOffsetMin(c.tz, Date.now()); });
+  if (q && !hits.length) html = '<span class="small">No match. Try a bigger city nearby.</span>';
+  hits.forEach(function (c) {
+    html += '<button type="button" class="match" data-tz="' + esc(c.tz) + '"><span><strong>' + esc(c.name) + '</strong><small>' + esc(c.tz) + ' · ' + esc(offLabel(c.off)) + '</small></span><span style="font-family:var(--mono);color:var(--accent2)">' + esc(fmtTime(Date.now(), c.tz)) + '</span></button>';
+  });
+  $('#tzMatches').innerHTML = html;
+  var note = ''; if (hits.length && hits[0].off % 60 !== 0 && Math.abs(hits[0].off % 60) === 45) note = 'This zone is on a :45 offset. Good news: the game slots land neatly on :00 and :30 for you.';
+  $('#tzNote').textContent = note;
+}
+/* =====================================================================
+ * MODALS
+ * ===================================================================== */
+function openM(id) { $(id).classList.add('open'); var f = $(id).querySelector('input,button'); }
+function closeM(id) { $(id).classList.remove('open'); }
+$$('[data-close]').forEach(function (b) { b.addEventListener('click', function () { b.closest('.modal-bg').classList.remove('open'); }); });
+$$('.modal-bg').forEach(function (m) { m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('open'); }); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $$('.modal-bg.open').forEach(function (m) { m.classList.remove('open'); }); });
+
+/* =====================================================================
+ * FULL SCHEDULE — rendering
+ * ===================================================================== */
+function renderProfile() {
+  var c = $('#profCard'), p = S.profile;
+  if (!p) {
+    c.innerHTML = '<div class="row"><h2>Your profile</h2><span class="pill warn">Not signed in</span></div>' +
+      '<p class="small" style="margin:0;font-size:14px;color:var(--soft)">You can look around and tick slots without signing in. Sign in only when you want to save.</p>' +
+      '<div class="small">Time zone<br><strong style="color:var(--text);font-size:14px">' + esc(S.tz) + '</strong> (' + esc(offLabel(tzOffsetMin(S.tz, Date.now()))) + ')</div>' +
+      '<div class="tools"><button type="button" class="btn pri" id="pSign">Sign in / New player</button><button type="button" class="btn ghost" id="pTz">Change time zone</button></div>';
+  } else {
+    c.innerHTML = '<div class="row"><h2>Your profile</h2><span class="pill ok">Signed in · <span style="font-family:var(--mono)">' + esc(p.ksid) + '</span></span></div>' +
+      '<div style="font-size:15px">' + esc(p.name) + (p.alliance ? ' · <span style="font-family:var(--mono);font-weight:800;color:var(--accent1)">[' + esc(p.alliance) + ']</span>' : '') + ' · Kingdom ' + esc(p.kingdom) + '</div>' +
+      '<div class="small">' + esc(roleText(p)) + '</div>' +
+      '<div class="small">Reset email: ' + (p.email ? '<span style="font-family:var(--mono);color:var(--text)">' + esc(p.email) + '</span> <span class="pill ok">Verified</span>' : 'none yet') + '</div>' +
+      '<div class="row" style="border-top:1px solid var(--line);padding-top:14px"><div class="small">Time zone<br><strong style="color:var(--text);font-size:14px">' + esc(S.tz) + '</strong> (' + esc(offLabel(tzOffsetMin(S.tz, Date.now()))) + ')</div><button type="button" class="btn" id="pTz">Change</button></div>' +
+      '<div class="tools"><button type="button" class="btn ghost" id="pMail">Email &amp; edit code</button><button type="button" class="btn ghost" id="pOut">Sign out</button></div>';
+  }
+  var a;
+  if ((a = $('#pSign'))) a.onclick = function () { openAuth('in'); };
+  if ((a = $('#pTz'))) a.onclick = function () { openM('#mTz'); };
+  if ((a = $('#pMail'))) a.onclick = function () { openM('#mEmail'); };
+  if ((a = $('#pOut'))) a.onclick = signOut;
+}
+function roleText(p) {
+  if (p.role === 'Pending' || !p.legion) return 'A leader has not placed you in a legion yet. Until then you only see kingdom-wide events.';
+  return 'Legion ' + p.legion + ' · ' + p.role;
+}
+function cycleBounds(c) { return fmtDate(c.start, 'UTC') + ' – ' + fmtDate(c.prepEnd, 'UTC') + ', ' + new Date(c.start).getUTCFullYear() + ' (UTC)'; }
+function updateStatus() {
+  var kd = S.profile ? S.profile.kingdom : S.kingdom, c = S.cycles.length ? cyc() : null, t = kd ? 'Kingdom ' + kd + ' · ' : '';
+  if (!c) t += 'No KvK prep scheduled yet';
+  else if (c.state === 'live') t += c.name + ' live · Day ' + Math.min(5, Math.floor((Date.now() - c.start) / DAY_MS) + 1) + ' of 5 (UTC)';
+  else if (c.state === 'upcoming') t += 'Next ' + c.name + ' starts ' + fmtDate(c.start, 'UTC') + ' (UTC)';
+  else t += c.name + ' ended';
+  $('#statusPill').textContent = t;
+}
+function renderCycle() {
+  var sel = $('#cycSel'), html = '';
+  S.cycles.forEach(function (c) { html += '<option value="' + esc(c.id) + '"' + (c.id === S.cycleId ? ' selected' : '') + '>' + esc(c.name + ' · ' + cycleBounds(c)) + '</option>'; });
+  sel.innerHTML = html;
+  var c = cyc(), pill;
+  if (c.locked) pill = '<span class="pill bad">Locked · a leader closed changes</span>';
+  else if (c.state === 'ended') pill = '<span class="pill bad">Ended · read only</span>';
+  else if (c.state === 'live') pill = '<span class="pill ok">Open · prep is live, you can still change your availability</span>';
+  else pill = '<span class="pill ok">Open · you can change your availability</span>';
+  $('#cycState').innerHTML = pill;
+  $('#cycNote').textContent = (c.note ? c.note + ' · ' : '') + 'Preparation ends ' + fmtDate(c.prepEnd, 'UTC') + ' at ' + p2(new Date(c.prepEnd).getUTCHours()) + ':00 UTC.';
+  updateStatus();
+}
+function canEdit() { var c = cyc(); return c && !c.locked && c.state !== 'ended'; }
+
+function renderTabs() {
+  var h = '';
+  for (var d = 1; d <= 5; d++) {
+    h += '<button type="button" class="tab" data-d="' + d + '" aria-pressed="' + (d === S.day) + '"><b>Day ' + d + '</b><i>' + WD[new Date(dayStart(d)).getUTCDay()] + ' · ' + selCount(d) + '</i></button>';
+  }
+  $('#tabs').innerHTML = h;
+  $$('#tabs .tab').forEach(function (b) { b.onclick = function () { S.day = +b.getAttribute('data-d'); S.range = false; S.rangeStart = null; renderFull(); }; });
+}
+function renderGrid() {
+  var d = S.day, offs = offsetsFor(d), tz = S.tz, base = dayStart(d), sel = S.sel[d], edit = canEdit();
+  $('#dayHead').textContent = 'Day ' + d + ' · ' + fmtDate(base, 'UTC') + ' (UTC)';
+  $('#dayTitle').textContent = DAY_TITLES[d];
+  $('#dayTip').setAttribute('data-tip', d === 5 ? 'Day 5 runs from Friday 00:00 UTC until the battle starts on Saturday 10:00 UTC, so it has 69 slots.' : 'Each day has 49 slots. The first and last are edge slots: only 15 minutes of them count.');
+  var anySel = selCount(d) > 0, collapse = S.collapse && anySel;
+  var html = '', lastKey = '', i = 0;
+  while (i < offs.length) {
+    var o = offs[i], ms = base + o * 60000, key = localDayKey(ms, tz);
+    if (collapse && !sel[o]) {                       // gather a run of unselected slots
+      var j = i; while (j < offs.length && !sel[offs[j]]) j++;
+      var n = j - i, gk = d + ':' + i;
+      if (n >= 4 && !S.open[gk]) {
+        if (key !== lastKey) { html += '<div class="div">' + esc(fmtDate(ms, tz)) + ' · your date</div>'; lastKey = key; }
+        html += '<button type="button" class="gap" data-gap="' + gk + '"><span aria-hidden="true">⌄</span><span><span style="color:var(--soft)">' + n + ' slots · ' + esc(fmtTime(base + offs[i] * 60000, tz)) + ' – ' + esc(fmtTime(base + offs[j - 1] * 60000, tz)) + '</span><br>none selected</span></button>';
+        lastKey = localDayKey(base + offs[j - 1] * 60000, tz);
+        i = j; continue;
+      }
+    }
+    if (key !== lastKey) { html += '<div class="div">' + esc(fmtDate(ms, tz)) + ' · your date</div>'; lastKey = key; }
+    var w = slotWin(d, o), on = !!sel[o], st = S.range && S.rangeStart === o;
+    html += '<button type="button" class="slot' + (st ? ' start' : '') + '" data-o="' + o + '" aria-pressed="' + on + '"' + (edit ? '' : ' aria-disabled="true"') + '>' +
+      '<span class="box">' + (on ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#121212" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>' : '') + '</span>' +
+      '<span class="lt"><b>' + esc(fmtTime(ms, tz)) + '</b>' + (st ? '<em>START</em>' : (w.edge ? '<em>15 min counts</em>' : '')) + '</span>' +
+      '<span class="ut">' + esc(utcHM(o)) + ' UTC</span></button>';
+    i++;
+  }
+  $('#grid').innerHTML = html;
+  $$('#grid .slot').forEach(function (b) { b.onclick = function () { slotTap(+b.getAttribute('data-o')); }; });
+  $$('#grid .gap').forEach(function (b) { b.onclick = function () { S.open[b.getAttribute('data-gap')] = true; renderGrid(); }; });
+  $('#btnRange').setAttribute('aria-pressed', S.range);
+  $('#btnRange').textContent = S.range ? 'Cancel range select' : 'Select a time range';
+  $('#btnCollapse').textContent = S.collapse ? 'Show every slot' : 'Collapse empty stretches';
+  var bn = $('#rangeBanner');
+  if (S.range) { bn.classList.remove('hide'); bn.innerHTML = S.rangeStart === null ? 'Range select is on: tap the <strong>first</strong> slot of your window.' : 'You tapped <strong style="color:var(--accent1)">' + esc(fmtTime(base + S.rangeStart * 60000, tz)) + '</strong> as the start. Now tap the end slot.'; }
+  else bn.classList.add('hide');
+}
+function slotTap(o) {
+  if (!canEdit()) { toast('This cycle is closed for changes.', 'err'); return; }
+  var d = S.day;
+  if (S.range) {
+    if (S.rangeStart === null) { S.rangeStart = o; renderGrid(); return; }
+    var a = Math.min(S.rangeStart, o), b = Math.max(S.rangeStart, o);
+    offsetsFor(d).forEach(function (x) { if (x >= a && x <= b) S.sel[d][x] = true; });
+    S.range = false; S.rangeStart = null;
+  } else {
+    if (S.sel[d][o]) delete S.sel[d][o]; else S.sel[d][o] = true;
+  }
+  markDirty(); renderFull();
+}
+function markDirty() { S.dirty = true; S.hadLocal = true; }
+
+/* ---- Copy text: compact UTC ranges, e.g. "Tue 18:15–23:15" ---- */
+function rangesFor(d) {
+  var offs = offsetsFor(d).filter(function (o) { return S.sel[d][o]; }), out = [], cur = null;
+  offs.forEach(function (o) {
+    var w = slotWin(d, o);
+    if (cur && w.s === cur.e) cur.e = w.e; else { cur = { s: w.s, e: w.e }; out.push(cur); }
+  });
+  return out;
+}
+function absTxt(d, min, isEnd) {            // minute relative to day start -> "Wed 02:15"
+  var m = min, wd = new Date(dayStart(d) + m * 60000).getUTCDay();
+  if (isEnd && ((m % 1440) + 1440) % 1440 === 0) return { wd: WD[(wd + 6) % 7], t: '24:00' };
+  return { wd: WD[wd], t: utcHM(m) };
+}
+function buildCopyText() {
+  var c = cyc(), lines = [], head = 'HERALD · ' + (S.profile ? 'KS ' + S.profile.ksid : 'KS ID not signed in') + ' · ' + c.name + ' ' + new Date(c.start).toISOString().slice(0, 10) + ' (all times UTC)';
+  for (var d = 1; d <= 5; d++) {
+    var rs = rangesFor(d), dw = WD[new Date(dayStart(d)).getUTCDay()];
+    if (!rs.length) { lines.push(dw + '  not available'); continue; }
+    lines.push(dw + '  ' + rs.map(function (r) {
+      var a = absTxt(d, r.s, false), b = absTxt(d, r.e, true);
+      return (a.wd !== dw ? a.wd + ' ' : '') + a.t + '–' + (b.wd !== a.wd ? b.wd + ' ' : '') + b.t;
+    }).join(' · '));
+  }
+  return head + '\n' + lines.join('\n');
+}
+function renderSummary() {
+  var d = S.day, wk = 0; for (var i = 1; i <= 5; i++) wk += selCount(i);
+  $('#dayCount').textContent = 'Day ' + d + ': ' + selCount(d) + ' slot' + (selCount(d) === 1 ? '' : 's');
+  $('#weekCount').textContent = 'Week total: ' + wk + ' slots';
+  var m = $('#dirtyMsg');
+  m.textContent = S.dirty ? '● Unsaved changes' : (S.profile ? '✓ Saved' : '');
+  m.style.color = S.dirty ? 'var(--warn)' : 'var(--ok)';
+  $('#btnSave').disabled = !canEdit();
+  $('#copyPrev').textContent = buildCopyText();
+}
+
+/* ---- Assigned slots + calendar ---- */
+function assignedWin(d) {
+  var o = S.asg[d]; if (o === null || o === undefined) return null;
+  var w = slotWin(d, o), base = dayStart(d);
+  return { start: base + w.s * 60000, end: base + w.e * 60000, d: d, min: w.e - w.s };
+}
+function renderAssigned() {
+  var h = '';
+  for (var d = 1; d <= 5; d++) {
+    var opts = '<option value="">No slot yet</option>';
+    offsetsFor(d).forEach(function (o) { opts += '<option value="' + o + '"' + (S.asg[d] === o ? ' selected' : '') + '>' + esc(fmtTime(dayStart(d) + o * 60000, S.tz)) + ' · ' + esc(utcHM(o)) + ' UTC</option>'; });
+    var w = assignedWin(d);
+    h += '<div class="asg"><div class="field"><label for="as' + d + '">Day ' + d + ' · ' + esc(DAY_TITLES[d]) + '</label><select id="as' + d + '" data-d="' + d + '">' + opts + '</select></div>';
+    if (w) h += '<div><div class="when">' + esc(fmtTime(w.start, S.tz)) + '</div><div class="small">' + esc(fmtDate(w.start, S.tz, true)) + ' · your time · ' + w.min + ' min</div></div>' +
+      '<div class="two"><button type="button" class="btn teal" data-ics="' + d + '">Apple Calendar</button><button type="button" class="btn teal" data-gcal="' + d + '">Google Calendar</button></div>';
+    h += '</div>';
+  }
+  $('#asgList').innerHTML = h;
+  $$('#asgList select').forEach(function (s) { s.onchange = function () { var d = +s.getAttribute('data-d'); S.asg[d] = s.value === '' ? null : +s.value; S.asgTouched[d] = true; markDirty(); renderAssigned(); renderSummary(); }; });
+  $$('#asgList [data-ics]').forEach(function (b) { b.onclick = function () { downloadIcs([assignedWin(+b.getAttribute('data-ics'))]); }; });
+  $$('#asgList [data-gcal]').forEach(function (b) { b.onclick = function () { openGcal(assignedWin(+b.getAttribute('data-gcal'))); }; });
+}
+function icsStamp(ms) { var d = new Date(ms); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + '00Z'; }
+function evTitle(w) { return cyc().name + ' Day ' + w.d + ' slot (' + DAY_TITLES[w.d] + ')'; }
+function downloadIcs(ws) {
+  ws = ws.filter(Boolean); if (!ws.length) { toast('Pick an assigned slot first.', 'err'); return; }
+  var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Project Sheet/Fr3aks//HERALD//EN', 'CALSCALE:GREGORIAN'];
+  ws.forEach(function (w) {
+    L.push('BEGIN:VEVENT', 'UID:herald-' + w.start + '-' + w.d + '@sheetfr3aks', 'DTSTAMP:' + icsStamp(Date.now()), 'DTSTART:' + icsStamp(w.start), 'DTEND:' + icsStamp(w.end),
+      'SUMMARY:' + evTitle(w), 'DESCRIPTION:Slot assigned by the bot. Time shown by HERALD.', 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:KvK prep slot in 15 minutes', 'END:VALARM', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  var text = L.join('\r\n');
+  try {
+    var blob = new Blob([text], { type: 'text/calendar;charset=utf-8' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'herald-kvk-prep.ics'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast('Calendar file ready. Open it to add the events.', 'ok');
+  } catch (e) {
+    window.open('data:text/calendar;charset=utf-8,' + encodeURIComponent(text), '_blank');
+  }
+}
+function openGcal(w) {
+  if (!w) return;
+  var u = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(evTitle(w)) + '&dates=' + icsStamp(w.start) + '/' + icsStamp(w.end) + '&details=' + encodeURIComponent('Slot assigned by the bot. Added from W.A.T.C.H.');
+  window.open(u, '_blank', 'noopener');
+}
+
+function renderFull() {
+  var has = S.cycles.length > 0;
+  renderKd(); renderProfile(); updateLeaderBtn();
+  ['evCard', 'dayCard', 'asgCard'].forEach(function (id) { $('#' + id).classList.toggle('hide', !has); });
+  $('#noEvt').classList.toggle('hide', has);
+  if (!has) { updateStatus(); return; }
+  renderCycle(); renderTabs(); renderGrid(); renderSummary(); renderAssigned();
+}
+
+/* =====================================================================
+ * LOAD / SAVE
+ * ===================================================================== */
+function pickDefaultCycle() {
+  if (!S.cycles.length) { S.cycleId = ''; return; }
+  var c = S.cycles.filter(function (x) { return x.state !== 'ended'; })[0] || S.cycles[S.cycles.length - 1];
+  S.cycleId = c.id;
+}
+function loadMine() {
+  if (!S.token) return Promise.resolve();
+  return call('api_load', S.device, S.token, S.cycleId).then(function (r) {
+    if (!r.ok) { if (r.code === 'AUTH') { sessionLost(); } else toast(r.error, 'err'); return; }
+    if (S.hadLocal && S.dirty) { toast('Your unsaved picks were kept. Press Save to replace the saved ones.', ''); return; }
+    resetDays();
+    for (var d = 1; d <= 5; d++) { var x = r.days[d] || { slots: [], assigned: null }; x.slots.forEach(function (o) { S.sel[d][o] = true; }); S.asg[d] = x.assigned === null || x.assigned === undefined ? null : Number(x.assigned); }
+    S.dirty = false; S.hadLocal = false;
+  });
+}
+function payload() {
+  var days = {};
+  for (var d = 1; d <= 5; d++) days[d] = { slots: Object.keys(S.sel[d]).map(Number), assigned: S.asg[d], touched: !!S.asgTouched[d] };
+  return days;
+}
+function doSave() {
+  if (!S.token) { S.pendingSave = true; openAuth('in'); return; }
+  var b = $('#btnSave'); busy(b, true);
+  call('api_save', S.device, S.token, S.cycleId, payload()).then(function (r) {
+    busy(b, false);
+    if (!r.ok) { if (r.code === 'AUTH') { S.pendingSave = true; sessionLost(); } else toast(r.error, 'err'); return; }
+    S.dirty = false; S.hadLocal = false; toast('Saved · ' + r.total + ' slots this week.', 'ok'); renderSummary();
+  });
+}
+function sessionLost() { S.token = ''; S.profile = null; S.lead = null; if (S.view === 'lead') showView('quick'); renderFull(); toast('Your session ended. Please sign in again.', 'err'); openAuth('in'); }
+
+/* =====================================================================
+ * SIGN IN / REGISTER / RESET / EMAIL
+ * ===================================================================== */
+function openAuth(tab) { setAuthTab(tab || 'in'); openM('#mAuth'); }
+function setAuthTab(t) {
+  $$('#authSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-a') === t); });
+  $('#aIn').style.display = t === 'in' ? 'flex' : 'none';
+  $('#aNew').style.display = t === 'new' ? 'flex' : 'none';
+  $('#aForgot').style.display = t === 'forgot' ? 'flex' : 'none';
+  $('#mAuthH').textContent = t === 'new' ? 'New player' : t === 'forgot' ? 'Forgot edit code' : 'Sign in to save';
+}
+$$('#authSeg button').forEach(function (b) { b.onclick = function () { setAuthTab(b.getAttribute('data-a')); }; });
+function afterAuth(r) {
+  S.token = r.token; S.profile = r.profile; S.kingdom = r.profile.kingdom; store('watch_kd', S.kingdom); S.cycles = r.cycles; S.lead = null;
+  pickDefaultCycle();
+  // The device clock wins. The zone saved on the server is only a last-known copy.
+  // One exception: a browser that hides its zone and reports UTC while the saved zone is different.
+  var saved = r.profile.tz, odd = S.tzSrc === 'auto' && S.tz === 'UTC' && saved && saved !== 'UTC' && tzOk(saved);
+  if (odd) setTimeout(function () { askConfirm('Your browser says your time zone is UTC, but you last used ' + saved + '. Use ' + saved + '?', 'Use ' + saved, function () { setTz(saved, 'chosen'); }); }, 600);
+  else call('api_setTz', S.device, S.token, S.tz);
+  closeM('#mAuth');
+  Promise.all([loadMine(), loadEvents()]).then(function () {
+    renderFull(); renderEvents(); toast('Signed in as ' + r.profile.name + '.', 'ok');
+    if (S.pendingSave) { S.pendingSave = false; doSave(); }
+  });
+}
+$('#siGo').onclick = function () {
+  var b = this; busy(b, true);
+  call('api_login', S.device, $('#siId').value, $('#siCode').value).then(function (r) { busy(b, false); $('#siCode').value = ''; if (!r.ok) { toast(r.error, 'err'); return; } afterAuth(r); });
+};
+$('#nGo').onclick = function () {
+  var b = this; busy(b, true);
+  call('api_register', S.device, { ksid: $('#nId').value, name: $('#nName').value, alliance: $('#nAl').value, kingdom: $('#nKd').value, tz: S.tz, code: $('#nCode').value }).then(function (r) {
+    busy(b, false); $('#nCode').value = ''; if (!r.ok) { toast(r.error, 'err'); return; } afterAuth(r);
+  });
+};
+$('#fSend').onclick = function () {
+  var b = this; busy(b, true);
+  call('api_resetRequest', S.device, $('#fId').value).then(function (r) { busy(b, false); if (!r.ok) { toast(r.error, 'err'); return; } toast(r.message, 'ok'); $('#fStep2').style.display = 'flex'; });
+};
+$('#fGo').onclick = function () {
+  var b = this; busy(b, true);
+  call('api_resetConfirm', S.device, $('#fId').value, $('#fOtp').value, $('#fNew').value).then(function (r) {
+    busy(b, false); if (!r.ok) { toast(r.error, 'err'); return; }
+    toast('New code set. You can sign in now.', 'ok'); $('#siId').value = $('#fId').value; $('#fOtp').value = ''; $('#fNew').value = ''; $('#fStep2').style.display = 'none'; setAuthTab('in');
+  });
+};
+$('#eSend').onclick = function () {
+  var b = this; busy(b, true);
+  call('api_emailRequest', S.device, S.token, $('#eAddr').value).then(function (r) { busy(b, false); if (!r.ok) { if (r.code === 'AUTH') return sessionLost(); toast(r.error, 'err'); return; } toast('Code sent. Check your inbox.', 'ok'); $('#eStep2').style.display = 'flex'; });
+};
+$('#eGo').onclick = function () {
+  var b = this; busy(b, true);
+  call('api_emailVerify', S.device, S.token, $('#eOtp').value).then(function (r) { busy(b, false); if (!r.ok) { toast(r.error, 'err'); return; } S.profile = r.profile; $('#eOtp').value = ''; $('#eStep2').style.display = 'none'; closeM('#mEmail'); renderProfile(); toast('Email verified.', 'ok'); });
+};
+$('#cGo').onclick = function () {
+  var b = this; busy(b, true);
+  call('api_changeCode', S.device, S.token, $('#cOld').value, $('#cNew').value).then(function (r) { busy(b, false); if (!r.ok) { toast(r.error, 'err'); return; } $('#cOld').value = ''; $('#cNew').value = ''; toast('Edit code changed.', 'ok'); });
+};
+function signOut() {
+  call('api_logout', S.device, S.token); S.token = ''; S.profile = null; S.lead = null; resetDays(); S.dirty = false; S.hadLocal = false;
+  if (S.view === 'lead') showView('quick');
+  loadEvents().then(function () { renderFull(); renderEvents(); });
+  renderFull(); toast('Signed out.', '');
+}
+
+/* =====================================================================
+ * WIRING
+ * ===================================================================== */
+function showView(v) {
+  S.view = v;
+  [['quick', 'viewQuick', 'mQuick'], ['events', 'viewEvents', 'mEvents'], ['full', 'viewFull', 'mFull'], ['lead', 'viewLead', 'mLead']].forEach(function (x) {
+    $('#' + x[1]).style.display = v === x[0] ? 'contents' : 'none';
+    $('#' + x[2]).setAttribute('aria-checked', v === x[0]);
+  });
+  if (v === 'events') { renderKd(); renderEvents(); }
+  if (v === 'full') renderFull();
+  if (v === 'lead') loadLead();
+}
+$('#mQuick').onclick = function () { showView('quick'); };
+$('#mFull').onclick = function () { showView('full'); };
+$('#mEvents').onclick = function () { showView('events'); };
+$('#mLead').onclick = function () { showView('lead'); };
+$('#goFull').onclick = function () { showView('full'); };
+$('#btnTz').onclick = function () { $('#tzQ').value = ''; renderTzPicker(); openM('#mTz'); };
+$('#tzDevice').onclick = function () { setTz('', 'auto'); closeM('#mTz'); };
+$('#btnTzAuto').onclick = function () { setTz('', 'auto'); toast('Using your device time again.', 'ok'); };
+document.addEventListener('visibilitychange', function () { if (!document.hidden && S.tzSrc === 'auto' && detectTz() !== S.tz) setTz('', 'auto'); });
+$('#tzQ').oninput = renderTzPicker;
+$('#mTz').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-tz]') : null; if (b) { setTz(b.getAttribute('data-tz'), 'chosen'); closeM('#mTz'); } });
+$('#cvT').oninput = runConvert; $('#cvD').onchange = runConvert;
+$('#cvNow').onclick = function () { var n = new Date(); $('#cvT').value = p2(n.getUTCHours()) + ':' + p2(n.getUTCMinutes()); fillConvDays(); runConvert(); };
+$('#cycSel').onchange = function () {
+  S.cycleId = $('#cycSel').value; resetDays(); S.dirty = false; S.hadLocal = false; S.range = false; S.rangeStart = null;
+  renderFull(); loadMine().then(renderFull);
+};
+$('#btnRange').onclick = function () { if (!canEdit()) { toast('This cycle is closed for changes.', 'err'); return; } S.range = !S.range; S.rangeStart = null; renderGrid(); };
+$('#btnCollapse').onclick = function () { S.collapse = !S.collapse; S.open = {}; renderGrid(); };
+$('#btnClear').onclick = function () {
+  if (!canEdit()) { toast('This cycle is closed for changes.', 'err'); return; }
+  $('#cfMsg').textContent = 'This unticks all ' + selCount(S.day) + ' slots on Day ' + S.day + '. Nothing is saved until you press Save.'; openM('#mConfirm');
+};
+$('#cfGo').onclick = function () { S.sel[S.day] = {}; markDirty(); closeM('#mConfirm'); renderFull(); };
+$('#btnCopyDay').onclick = function () {
+  if (!canEdit()) { toast('This cycle is closed for changes.', 'err'); return; }
+  var h = '';
+  for (var d = 1; d <= 5; d++) if (d !== S.day) h += '<button type="button" class="match" data-from="' + d + '"><span><strong>Day ' + d + '</strong><small>' + esc(DAY_TITLES[d]) + '</small></span><span class="small">' + selCount(d) + ' slots</span></button>';
+  $('#cdList').innerHTML = h; openM('#mCopyDay');
+};
+$('#cdList').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-from]') : null; if (!b) return;
+  var from = +b.getAttribute('data-from'), valid = {}; offsetsFor(S.day).forEach(function (o) { valid[o] = true; });
+  S.sel[S.day] = {}; Object.keys(S.sel[from]).forEach(function (o) { if (valid[o]) S.sel[S.day][o] = true; });
+  markDirty(); closeM('#mCopyDay'); renderFull(); toast('Copied Day ' + from + ' to Day ' + S.day + '.', 'ok');
+});
+$('#btnSave').onclick = doSave;
+$('#btnAsgAll').onclick = function () { var ws = []; for (var d = 1; d <= 5; d++) ws.push(assignedWin(d)); downloadIcs(ws); };
+$('#btnCopy').onclick = function () {
+  if (!S.cycles.length) { toast('No KvK prep is scheduled yet.', 'err'); return; }
+  var text = buildCopyText(), done = function () { toast('Copied. Paste it to the bot or Discord.', 'ok'); };
+  var fb = function () {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+    if (ok) done(); else toast('Could not copy automatically. Select the text in the box and copy it.', 'err');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fb); else fb();
+};
+window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+/* =====================================================================
+ * KINGDOMS, MY EVENTS, REGISTRATION OPTIONS
+ * Visitors pick a kingdom and see its schedule. Signed-in players are
+ * locked to their own kingdom and get "Mine" highlighted.
+ * ===================================================================== */
+function renderKd() {
+  var html = '';
+  if (!S.profile) {
+    if (!S.kingdoms.length) html = '<p class="small" style="margin:0">No kingdom is set up yet.</p>';
+    else html = '<div class="field"><label>Your kingdom</label><select class="kdSelect" aria-label="Your kingdom">' +
+      S.kingdoms.map(function (k) { return '<option value="' + esc(k.id) + '"' + (k.id === S.kingdom ? ' selected' : '') + '>' + esc(k.name) + ' (' + esc(k.id) + ')</option>'; }).join('') + '</select></div>';
+  }
+  ['#kdFull', '#evKd'].forEach(function (id) { var el = $(id); el.innerHTML = html; el.classList.toggle('hide', !html); });
+}
+document.addEventListener('change', function (e) {
+  if (e.target.classList && e.target.classList.contains('kdSelect')) {
+    S.kingdom = e.target.value; store('watch_kd', S.kingdom); resetDays(); S.dirty = false; S.hadLocal = false; loadEvents();
+  }
+});
+function renderRegOptions() {
+  $('#nKd').innerHTML = S.kingdoms.map(function (k) { return '<option value="' + esc(k.id) + '"' + (k.id === S.kingdom ? ' selected' : '') + '>' + esc(k.name) + ' (' + esc(k.id) + ')</option>'; }).join('');
+  fillAlliances();
+}
+function fillAlliances() {
+  var k = S.kingdoms.filter(function (x) { return x.id === $('#nKd').value; })[0];
+  $('#nAl').innerHTML = '<option value="">— not sure / none —</option>' + ((k && k.alliances) || []).map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('');
+}
+$('#nKd').onchange = fillAlliances;
+
+function loadEvents() {
+  if (!S.kingdom && !S.token) return Promise.resolve();
+  return call('api_events', S.device, S.token, S.kingdom).then(function (r) {
+    if (!r.ok) { toast(r.error, 'err'); return; }
+    if (S.token && !r.signedIn) { sessionLost(); return; }
+    S.kingdom = r.kingdom; store('watch_kd', r.kingdom); S.events = r.events; S.cycles = r.cycles;
+    if (!S.cycles.length) S.cycleId = ''; else if (!S.cycles.some(function (c) { return c.id === S.cycleId; })) pickDefaultCycle();
+    renderEvents(); renderFull(); runConvert();
+    if (S.token && S.cycleId && !S.dirty && S.view === 'full') loadMine().then(renderFull);
+  });
+}
+function audLabel(e) {
+  return e.audience === 'Kingdom' ? 'Whole kingdom' : e.audience === 'Alliance' ? '[' + e.alliance + ']' : '[' + e.alliance + '] Legion ' + e.legion;
+}
+function utcStamp(ms) { var d = new Date(ms); return fmtDate(ms, 'UTC') + ' · ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' UTC'; }
+function until(ms) {
+  var m = Math.round((ms - Date.now()) / 60000); if (m <= 0) return '';
+  if (m < 60) return 'in ' + m + ' min';
+  var h = Math.floor(m / 60); if (h < 48) return 'in ' + h + ' h ' + p2(m % 60) + ' min';
+  return 'in ' + Math.floor(h / 24) + ' days ' + (h % 24) + ' h';
+}
+function renderEvents() {
+  var signed = !!S.profile, now = Date.now();
+  $('#evFilter').innerHTML = signed ? '<button type="button" data-f="mine" aria-pressed="' + (S.evFilter === 'mine') + '">Mine</button><button type="button" data-f="all" aria-pressed="' + (S.evFilter === 'all') + '">Whole kingdom</button>' : '';
+  $('#evFilter').style.display = signed ? 'flex' : 'none';
+  $('#evNote').textContent = !S.kingdom ? 'No kingdom is set up yet.' : signed ? (S.profile.role === 'Pending' || !S.profile.legion ? roleText(S.profile) : '') : 'This is the whole kingdom schedule. Sign in to see which events are yours.';
+  var list = S.events.filter(function (e) { return e.end >= now && (!signed || S.evFilter === 'all' || e.mine); }), html = '', lastKey = '';
+  if (!list.length) html = '<p class="small" style="margin:0">Nothing coming up' + (signed && S.evFilter === 'mine' ? ' for you' : '') + '.</p>';
+  list.forEach(function (e) {
+    var key = localDayKey(e.start, S.tz);
+    if (key !== lastKey) { html += '<div class="div">' + esc(fmtDate(e.start, S.tz)) + ' · your date</div>'; lastKey = key; }
+    var live = now >= e.start && now <= e.end, appt = e.mode === 'Appointment';
+    html += '<div class="ev' + (e.mine ? ' mine' : '') + '"><div class="row"><strong>' + esc(e.type) + '</strong><span class="pill' + (e.mine ? ' ok' : '') + '">' + esc(audLabel(e)) + '</span></div>' +
+      '<div class="when">' + esc(fmtTime(e.start, S.tz)) + '</div>' +
+      '<div class="small">' + (appt ? 'Prep week: ' + esc(fmtDate(e.start, 'UTC')) + ' – ' + esc(fmtDate(e.end, 'UTC')) + ' (UTC)' : esc(utcStamp(e.start)) + ' · ' + Math.round((e.end - e.start) / 60000) + ' min') + '</div>' +
+      '<div class="small" style="color:' + (live ? 'var(--ok)' : 'var(--gold)') + '">' + (live ? 'Live now' : esc(until(e.start))) + (e.status === 'Locked' ? ' · changes closed' : '') + '</div>' +
+      (e.note ? '<div class="small" style="color:var(--soft)">' + esc(e.note) + '</div>' : '') +
+      (appt ? '<div><button type="button" class="btn teal" data-act="goFull">Pick my slots</button></div>' : '') + '</div>';
+  });
+  $('#evList').innerHTML = html;
+}
+$('#viewEvents').addEventListener('click', function (e) {
+  var f = e.target.closest ? e.target.closest('[data-f]') : null;
+  if (f) { S.evFilter = f.getAttribute('data-f'); renderEvents(); return; }
+  var g = e.target.closest ? e.target.closest('[data-act="goFull"]') : null;
+  if (g) showView('full');
+});
+$('#dGo').onclick = function () {
+  askConfirm('Delete your player, roster entry and all saved availability? This cannot be undone.', 'Delete everything', function () {
+    call('api_deleteMe', S.device, S.token, $('#dCode').value).then(function (r) {
+      if (!r.ok) { toast(r.error, 'err'); return; }
+      $('#dCode').value = ''; closeM('#mEmail'); S.token = ''; S.profile = null; S.lead = null; resetDays(); S.dirty = false; S.hadLocal = false;
+      showView('quick'); loadEvents(); toast('Your data was deleted.', 'ok');
+    });
+  });
+};
+function askConfirm(msg, label, cb) {
+  $('#askMsg').textContent = msg; $('#askGo').textContent = label; S.ask = cb; openM('#mAsk');
+}
+$('#askGo').onclick = function () { var cb = S.ask; S.ask = null; closeM('#mAsk'); if (cb) cb(); };
+function refreshPublic() {
+  call('api_init', S.device).then(function (r) { if (r.ok) { S.kingdoms = r.kingdoms; renderRegOptions(); } });
+}
+
+/* =====================================================================
+ * LEADER PANEL
+ * The server checks leader rights on every call. This page only decides
+ * what to show; it is never the protection.
+ * ===================================================================== */
+function isLeader() { return !!(S.profile && S.profile.leader && S.profile.leader.length); }
+function updateLeaderBtn() { $('#mLead').classList.toggle('hide', !isLeader()); }
+function ldFail(r) { if (r.code === 'AUTH') { sessionLost(); return true; } toast(r.error, 'err'); return false; }
+function loadLead(kd) {
+  if (!isLeader()) { showView('quick'); return Promise.resolve(); }
+  return call('api_ldr_overview', S.device, S.token, kd || S.ldKd || '').then(function (r) {
+    if (!r.ok) { ldFail(r); return; }
+    S.lead = r; S.ldKd = r.kingdom; renderLead();
+  });
+}
+function renderLead() {
+  var L = S.lead; if (!L) return;
+  $('#ldKd').innerHTML = L.kingdoms.map(function (k) { return '<option value="' + esc(k.id) + '"' + (k.id === L.kingdom ? ' selected' : '') + '>' + esc(k.name) + ' (' + esc(k.id) + ')</option>'; }).join('');
+  $$('#ldTabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-t') === S.ldTab); });
+  var fn = { events: ldEventsHtml, roster: ldRosterHtml, slots: ldSlotsHtml, settings: ldSettingsHtml }[S.ldTab];
+  $('#ldBody').innerHTML = fn();
+  if (S.ldTab === 'roster') renderRosterList();
+  if (S.ldTab === 'slots') loadSlots();
+}
+$('#ldKd').onchange = function () { S.ldSlots = null; S.ldEvent = ''; loadLead(this.value); };
+$('#ldTabs').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-t]') : null; if (b) { S.ldTab = b.getAttribute('data-t'); renderLead(); } });
+
+/* ---- Events tab ---- */
+function ldEventsHtml() {
+  var L = S.lead, h = '<div class="row"><h2>Events</h2><button type="button" class="btn pri" data-act="evNew">Add event</button></div>';
+  if (!L.events.length) h += '<p class="small" style="margin:0">No events yet. Add the next KvK Prep or any other event.</p>';
+  L.events.forEach(function (e) {
+    var pill = e.status === 'Cancelled' ? 'bad' : e.status === 'Locked' ? 'warn' : 'ok', appt = e.mode === 'Appointment';
+    h += '<div class="asg"><div class="row"><strong>' + esc(e.type) + '</strong><span class="pill ' + pill + '">' + esc(e.status) + '</span></div>' +
+      '<div class="small">' + esc(audLabel(e)) + ' · ' + esc(utcStamp(e.start)) + (appt ? ' (prep week)' : ' · ' + Math.round((e.end - e.start) / 60000) + ' min') + '</div>' +
+      '<div class="small">Your time: ' + esc(fmtDate(e.start, S.tz) + ' ' + fmtTime(e.start, S.tz)) + '</div>' +
+      (e.note ? '<div class="small" style="color:var(--soft)">' + esc(e.note) + '</div>' : '') +
+      '<div class="tools"><button type="button" class="btn" data-act="evEdit" data-id="' + esc(e.id) + '">Edit</button>' +
+      (e.status === 'Cancelled' ? '<button type="button" class="btn" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="Active">Reopen</button>' : '<button type="button" class="btn dng" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="Cancelled">Cancel event</button>') +
+      (appt && e.status !== 'Cancelled' ? '<button type="button" class="btn ghost" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="' + (e.status === 'Locked' ? 'Active' : 'Locked') + '">' + (e.status === 'Locked' ? 'Unlock changes' : 'Lock changes') + '</button>' : '') + '</div></div>';
+  });
+  return h;
+}
+function openEvModal(ev) {
+  var L = S.lead; S.ldEdit = ev || null;
+  $('#mEvH').textContent = ev ? 'Edit event' : 'Add event';
+  var types = L.types.filter(function (t) { return t.active || (ev && t.name === ev.type); });
+  $('#evType').innerHTML = types.map(function (t) { return '<option value="' + esc(t.name) + '">' + esc(t.name) + (t.mode === 'Appointment' ? ' (players sign up)' : '') + '</option>'; }).join('');
+  $('#evAl').innerHTML = L.alliances.filter(function (a) { return a.active || (ev && a.tag === ev.alliance); }).map(function (a) { return '<option>' + esc(a.tag) + '</option>'; }).join('');
+  var d = ev ? new Date(ev.start) : new Date();
+  $('#evDate').value = d.toISOString().slice(0, 10);
+  $('#evTime').value = ev ? p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) : '12:00';
+  $('#evType').disabled = !!ev;
+  if (ev) {
+    $('#evType').value = ev.type; $('#evAud').value = ev.audience; if (ev.alliance) $('#evAl').value = ev.alliance; if (ev.legion) $('#evLg').value = ev.legion;
+    $('#evDur').value = Math.round((ev.end - ev.start) / 60000); $('#evNote2').value = ev.note;
+  } else { $('#evAud').value = 'Kingdom'; $('#evDur').value = 60; $('#evNote2').value = ''; }
+  evSync(); if (ev) $('#evStat').value = ev.status;
+  openM('#mEv');
+}
+function evSync() {
+  var t = S.lead.types.filter(function (x) { return x.name === $('#evType').value; })[0], appt = !!t && t.mode === 'Appointment', aud = $('#evAud').value;
+  $('#evAudBox').style.display = appt ? 'none' : 'flex';
+  $('#evAlBox').style.display = !appt && aud !== 'Kingdom' ? 'flex' : 'none';
+  $('#evLgBox').style.display = !appt && aud === 'Legion' ? 'flex' : 'none';
+  $('#evDurBox').style.display = appt ? 'none' : 'flex';
+  if (appt) $('#evTime').value = '00:00';
+  $('#evTime').disabled = appt;
+  var cur = $('#evStat').value;
+  $('#evStat').innerHTML = (appt ? ['Active', 'Locked', 'Cancelled'] : ['Active', 'Cancelled']).map(function (x) { return '<option>' + x + '</option>'; }).join('');
+  if (cur && $('#evStat').querySelector('option[value="' + cur + '"]')) $('#evStat').value = cur;
+  var ms = Date.parse($('#evDate').value + 'T' + $('#evTime').value + ':00Z');
+  $('#evPrev').textContent = isFinite(ms) ? 'In your time: ' + fmtDate(ms, S.tz) + ' ' + fmtTime(ms, S.tz) + (appt ? '. KvK prep starts Monday 00:00 UTC and runs 130 hours, to Saturday 10:00 UTC.' : '') : 'Pick a date and time in UTC.';
+}
+['evType', 'evAud', 'evDate', 'evTime'].forEach(function (id) { $('#' + id).addEventListener('change', evSync); $('#' + id).addEventListener('input', evSync); });
+$('#evSave').onclick = function () {
+  var b = this, start = Date.parse($('#evDate').value + 'T' + $('#evTime').value + ':00Z');
+  if (!isFinite(start)) { toast('Pick a date and time (UTC).', 'err'); return; }
+  var e = { id: S.ldEdit ? S.ldEdit.id : '', kingdom: S.lead.kingdom, type: $('#evType').value, audience: $('#evAud').value, alliance: $('#evAl').value, legion: $('#evLg').value, start: start, duration: $('#evDur').value, note: $('#evNote2').value, status: $('#evStat').value };
+  busy(b, true);
+  call('api_ldr_eventSave', S.device, S.token, e).then(function (r) {
+    busy(b, false); if (!r.ok) { ldFail(r); return; }
+    closeM('#mEv'); toast('Event saved.', 'ok'); loadLead(); loadEvents();
+  });
+};
+
+/* ---- Roster tab ---- */
+function ldRosterHtml() {
+  var L = S.lead;
+  return '<div class="row"><h2>Roster</h2><span class="small" id="rsCount"></span></div>' +
+    '<p class="small" style="margin:0">Pending players registered but have no legion yet. Set alliance, legion and starter or sub for each.</p>' +
+    '<div class="row2"><div class="field"><label for="rsQ">Search</label><input id="rsQ" placeholder="name or KS ID"></div>' +
+    '<div class="field"><label for="rsA">Alliance</label><select id="rsA"><option value="*">All</option><option value="">No alliance</option>' + L.alliances.map(function (a) { return '<option>' + esc(a.tag) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field"><label for="rsR">Role</label><select id="rsR"><option value="*">All</option><option>Pending</option><option>Starter</option><option>Sub</option></select></div></div>' +
+    '<div id="rsList" style="display:flex;flex-direction:column;gap:10px"></div>';
+}
+function renderRosterList() {
+  var L = S.lead, q = ($('#rsQ').value || '').trim().toLowerCase(), a = $('#rsA').value, r = $('#rsR').value;
+  var list = L.roster.filter(function (p) {
+    return (!q || p.name.toLowerCase().indexOf(q) > -1 || p.ksid.indexOf(q) > -1) && (a === '*' || p.alliance === a) && (r === '*' || p.role === r);
+  }).sort(function (x, y) {
+    var px = x.role === 'Pending' ? 0 : 1, py = y.role === 'Pending' ? 0 : 1;
+    return px - py || x.alliance.localeCompare(y.alliance) || x.name.localeCompare(y.name);
+  });
+  $('#rsCount').textContent = list.length + ' of ' + L.roster.length + ' players';
+  var tags = L.alliances.filter(function (x) { return x.active; }).map(function (x) { return x.tag; });
+  $('#rsList').innerHTML = list.slice(0, 60).map(function (p) {
+    var opts = tags.slice(); if (p.alliance && opts.indexOf(p.alliance) < 0) opts.push(p.alliance);
+    return '<div class="asg" data-ks="' + esc(p.ksid) + '"><div class="row"><strong>' + esc(p.name) + '</strong><span class="small cnt">' + esc(p.ksid) + '</span></div>' +
+      '<div class="row2"><div class="field"><label>Alliance</label><select class="rsAl"><option value="">None</option>' + opts.map(function (t) { return '<option' + (t === p.alliance ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Legion</label><select class="rsLg"><option value=""' + (p.legion === '' ? ' selected' : '') + '>—</option><option value="1"' + (p.legion === '1' ? ' selected' : '') + '>1</option><option value="2"' + (p.legion === '2' ? ' selected' : '') + '>2</option></select></div>' +
+      '<div class="field"><label>Role</label><select class="rsRo">' + ['Pending', 'Starter', 'Sub'].map(function (x) { return '<option' + (x === p.role ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="tools"><button type="button" class="btn pri" data-act="rsSave">Save</button>' +
+      (p.role === 'Sub' ? '<button type="button" class="btn" data-act="rsPromote">Promote to starter</button>' : '') +
+      '<button type="button" class="btn dng" data-act="rsDel">Remove player</button></div></div>';
+  }).join('') + (list.length > 60 ? '<p class="small">Showing the first 60. Narrow the search to see others.</p>' : '') + (!list.length ? '<p class="small">No players match.</p>' : '');
+}
+function rosterSave(card, role) {
+  var ks = card.getAttribute('data-ks'), f = { alliance: $('.rsAl', card).value, legion: $('.rsLg', card).value, role: role || $('.rsRo', card).value };
+  if (f.role !== 'Pending' && (!f.alliance || !f.legion)) { toast('Pick an alliance and a legion before making them Starter or Sub.', 'err'); return; }
+  call('api_ldr_rosterSave', S.device, S.token, S.lead.kingdom, ks, f).then(function (r) {
+    if (!r.ok) { ldFail(r); return; }
+    var p = S.lead.roster.filter(function (x) { return x.ksid === ks; })[0]; if (p) { p.alliance = f.alliance; p.legion = f.legion; p.role = f.role; }
+    toast('Saved.', 'ok'); renderRosterList();
+  });
+}
+
+/* ---- Slots tab (KvK prep assignment) ---- */
+function ldSlotsHtml() {
+  var L = S.lead, appts = L.events.filter(function (e) { return e.mode === 'Appointment' && e.status !== 'Cancelled'; });
+  if (!appts.length) return '<h2>Assign slots</h2><p class="small" style="margin:0">Add a KvK Prep event first (Events tab).</p>';
+  if (!appts.some(function (e) { return e.id === S.ldEvent; })) { S.ldEvent = appts[0].id; S.ldSlots = null; }
+  var h = '<h2>Assign slots</h2><p class="small" style="margin:0">Players marked these slots as available. Give each slot to one player: one player per slot, one slot per player per day. Their reminder follows the slot you choose.</p>' +
+    '<div class="field"><label for="slEv">Event</label><select id="slEv">' + appts.map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === S.ldEvent ? ' selected' : '') + '>' + esc(e.type + ' · ' + fmtDate(e.start, 'UTC')) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="tabs">';
+  for (var d = 1; d <= 5; d++) h += '<button type="button" class="tab" data-act="slDay" data-d="' + d + '" aria-pressed="' + (d === S.ldDay) + '"><b>Day ' + d + '</b><i>' + WD[new Date(evStart(S.ldEvent) + (d - 1) * DAY_MS).getUTCDay()] + '</i></button>';
+  return h + '</div><div id="slList"><p class="small">Loading…</p></div>';
+}
+function evStart(id) { var e = S.lead.events.filter(function (x) { return x.id === id; })[0]; return e ? e.start : 0; }
+function loadSlots() {
+  var ev = S.ldEvent, day = S.ldDay;
+  call('api_ldr_slots', S.device, S.token, S.lead.kingdom, ev, day).then(function (r) {
+    if (!r.ok) { ldFail(r); return; }
+    if (ev !== S.ldEvent || day !== S.ldDay) return;
+    S.ldSlots = r; renderSlotList();
+  });
+}
+function renderSlotList() {
+  var r = S.ldSlots, el = $('#slList'); if (!r || !el) return;
+  var base = evStart(r.eventId) + (r.day - 1) * DAY_MS, names = r.names;
+  var h = '<div class="small">' + esc(DAY_TITLES[r.day]) + ' · ' + r.slots.length + ' slots with players · ' + r.unassigned.length + ' player(s) not yet assigned</div>';
+  if (!r.slots.length) h += '<p class="small">Nobody has marked a slot on this day yet.</p>';
+  r.slots.forEach(function (sl) {
+    var ids = sl.avail.slice(); if (sl.assigned && ids.indexOf(sl.assigned) < 0) ids.push(sl.assigned);
+    ids.sort(function (a, b) { return (names[a] || a).localeCompare(names[b] || b); });
+    h += '<div class="asg"><div class="row"><strong class="cnt">' + (sl.o === -15 ? '23:45 (previous day)' : utcHM(sl.o)) + ' UTC</strong><span class="small">' + esc(fmtDate(base + sl.o * 60000, S.tz) + ' ' + fmtTime(base + sl.o * 60000, S.tz)) + ' your time · ' + sl.avail.length + ' available</span></div>' +
+      '<select class="slSel" data-o="' + sl.o + '" aria-label="Player for this slot"><option value="">— empty —</option>' +
+      ids.map(function (id) { return '<option value="' + esc(id) + '"' + (id === sl.assigned ? ' selected' : '') + '>' + esc(names[id] || id) + (sl.avail.indexOf(id) < 0 ? ' (did not mark this slot)' : '') + '</option>'; }).join('') + '</select></div>';
+  });
+  if (r.unassigned.length) h += '<div class="small">Not yet assigned on this day: ' + esc(r.unassigned.map(function (id) { return names[id] || id; }).join(', ')) + '</div>';
+  el.innerHTML = h;
+}
+
+/* ---- Settings tab ---- */
+function ldSettingsHtml() {
+  var L = S.lead, k = L.settings, h = '<h2>Kingdom settings</h2>' +
+    '<div class="field"><label for="sName">Display name</label><input id="sName" maxlength="30" value="' + esc(k.name) + '"></div>' +
+    '<div class="row2"><div class="field"><label for="sSrv">Discord server ID (for the bot)</label><input id="sSrv" class="mono" inputmode="numeric" value="' + esc(k.discordServer) + '"></div>' +
+    '<div class="field"><label for="sCh">Default channel ID (for the bot)</label><input id="sCh" class="mono" inputmode="numeric" value="' + esc(k.channel) + '"></div></div>' +
+    '<div><button type="button" class="btn pri" data-act="kdSave">Save kingdom settings</button></div>' +
+    '<h2 style="margin-top:8px">Alliance tags</h2><p class="small" style="margin:0">Rename a tag here and every roster entry and event follows. The old name keeps working as an alias.</p>';
+  L.alliances.forEach(function (a, i) { h += alRow(a, i); });
+  h += alRow({ tag: '', aliases: [], active: true }, 'new');
+  h += '<h2 style="margin-top:8px">Event types</h2><p class="small" style="margin:0">"Players sign up" types (KvK prep style) collect availability and slot assignments. "Group" types go to a kingdom, alliance or legion.</p>';
+  L.types.forEach(function (t, i) { h += tyRow(t, i); });
+  h += tyRow({ name: '', mode: 'Group', active: true }, 'new');
+  return h;
+}
+function alRow(a, i) {
+  return '<div class="asg" data-i="' + i + '"><div class="row2"><div class="field"><label>Tag' + (i === 'new' ? ' (new)' : '') + '</label><input class="alTag" maxlength="6" value="' + esc(a.tag) + '"></div>' +
+    '<div class="field"><label>Old names, comma separated</label><input class="alAli" value="' + esc(a.aliases.join(', ')) + '"></div></div>' +
+    '<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="alAct"' + (a.active ? ' checked' : '') + '> Active</label>' +
+    '<div><button type="button" class="btn" data-act="alSave" data-i="' + i + '">' + (i === 'new' ? 'Add alliance' : 'Save') + '</button></div></div>';
+}
+function tyRow(t, i) {
+  return '<div class="asg" data-i="' + i + '"><div class="row2"><div class="field"><label>Name' + (i === 'new' ? ' (new)' : '') + '</label><input class="tyName" maxlength="30" value="' + esc(t.name) + '"></div>' +
+    '<div class="field"><label>Kind</label>' + (i === 'new' ? '<select class="tyMode"><option value="Group">Group</option><option value="Appointment">Players sign up</option></select>' : '<div class="small" style="min-height:44px;display:flex;align-items:center">' + (t.mode === 'Appointment' ? 'Players sign up' : 'Group') + '</div>') + '</div></div>' +
+    '<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="tyAct"' + (t.active ? ' checked' : '') + '> Active</label>' +
+    '<div><button type="button" class="btn" data-act="tySave" data-i="' + i + '">' + (i === 'new' ? 'Add type' : 'Save') + '</button></div></div>';
+}
+
+/* ---- one click / change / input handler for the whole panel ---- */
+$('#ldBody').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
+  var act = b.getAttribute('data-act'), L = S.lead, card = b.closest('.asg'), i = b.getAttribute('data-i');
+  if (act === 'evNew') return openEvModal(null);
+  if (act === 'evEdit') return openEvModal(L.events.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]);
+  if (act === 'evStatus') return call('api_ldr_eventStatus', S.device, S.token, L.kingdom, b.getAttribute('data-id'), b.getAttribute('data-s')).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Updated.', 'ok'); loadLead(); loadEvents(); });
+  if (act === 'rsSave') return rosterSave(card);
+  if (act === 'rsPromote') return rosterSave(card, 'Starter');
+  if (act === 'rsDel') {
+    var ks = card.getAttribute('data-ks'), p = L.roster.filter(function (x) { return x.ksid === ks; })[0];
+    return askConfirm('Remove ' + (p ? p.name : ks) + ' (KS ID ' + ks + ') from HERALD completely? Their saved availability goes too. This cannot be undone.', 'Remove player', function () {
+      call('api_ldr_playerDelete', S.device, S.token, L.kingdom, ks).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Player removed.', 'ok'); loadLead(); });
+    });
+  }
+  if (act === 'slDay') { S.ldDay = +b.getAttribute('data-d'); S.ldSlots = null; return renderLead(); }
+  if (act === 'kdSave') return call('api_ldr_kingdomSave', S.device, S.token, L.kingdom, { name: $('#sName').value, discordServer: $('#sSrv').value, channel: $('#sCh').value }).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Saved.', 'ok'); loadLead(); refreshPublic(); });
+  if (act === 'alSave') {
+    var old = i === 'new' ? '' : L.alliances[+i].tag;
+    return call('api_ldr_allianceSave', S.device, S.token, L.kingdom, { oldTag: old, tag: $('.alTag', card).value, aliases: $('.alAli', card).value, active: $('.alAct', card).checked }).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Saved.', 'ok'); loadLead(); refreshPublic(); loadEvents(); });
+  }
+  if (act === 'tySave') {
+    var oldN = i === 'new' ? '' : L.types[+i].name;
+    return call('api_ldr_typeSave', S.device, S.token, L.kingdom, { oldName: oldN, name: $('.tyName', card).value, mode: i === 'new' ? $('.tyMode', card).value : '', active: $('.tyAct', card).checked }).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Saved.', 'ok'); loadLead(); loadEvents(); });
+  }
+});
+$('#ldBody').addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.id === 'slEv') { S.ldEvent = t.value; S.ldSlots = null; renderLead(); return; }
+  if (t.id === 'rsA' || t.id === 'rsR') { renderRosterList(); return; }
+  if (t.classList && t.classList.contains('slSel')) {
+    call('api_ldr_assign', S.device, S.token, S.lead.kingdom, S.ldEvent, S.ldDay, +t.getAttribute('data-o'), t.value).then(function (r) {
+      if (!r.ok) { ldFail(r); loadSlots(); return; }
+      S.ldSlots = r; renderSlotList(); toast(t.value ? 'Slot assigned.' : 'Slot emptied.', 'ok');
+    });
+  }
+});
+$('#ldBody').addEventListener('input', function (e) { if (e.target.id === 'rsQ') renderRosterList(); });
+
+/* =====================================================================
+ * START UP
+ * ===================================================================== */
+function init2() { renderFull(); renderEvents(); runConvert(); }
+function boot() {
+  var d = store('watch_dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store('watch_dev', d); } S.device = d;
+  var ov = store('watch_tzov'); if (ov && tzOk(ov)) { S.tz = ov; S.tzSrc = 'chosen'; } else { S.tz = detectTz(); S.tzSrc = 'auto'; }
+  fillConvDays(); renderZoneLine(); tickClocks(); runConvert();
+  setInterval(tickClocks, 1000);
+  call('api_init', S.device).then(function (r) {
+    if (!r.ok) { $('#statusPill').textContent = 'Offline preview'; toast(r.error, 'err'); return; }
+    S.version = r.version; S.release = r.release; $('#ver').textContent = r.version + ' · ' + r.release; S.kingdoms = r.kingdoms; S.loaded = true;
+    var sk = store('watch_kd'); S.kingdom = r.kingdoms.some(function (k) { return k.id === sk; }) ? sk : (r.kingdoms[0] ? r.kingdoms[0].id : '');
+    renderRegOptions(); renderFull();
+    if (S.kingdom) loadEvents(); else { $('#statusPill').textContent = 'No kingdom is set up yet'; }
+  });
+}
+boot();
+})();
+</script>
+</body>
+</html>
