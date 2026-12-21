@@ -11,6 +11,18 @@
 
 # Change Log
 
+## v.1.2.2 "Lookout" — Fix for the Cloudflare deploy (2026-12-21)
+**Files changed:** wrangler.jsonc (new), Cloudflare-Setup.md (rewritten for the current Cloudflare screens), ReadMe.md, ChangeLog.md
+**Files NOT changed:** quick-clock/index.html (the page stays v.1.2.1), quick-clock/_headers, Guide.md
+
+### Fixed
+- Cloudflare's deploy step ran `npx wrangler deploy` and stopped with "Could not detect a directory containing static files". Cloudflare did not know the website was in the `quick-clock` folder. The new `wrangler.jsonc` in the main `herald` folder points it there.
+
+### Notes
+- Cloudflare now sets up this kind of site as a Worker with static files, so the link ends in `workers.dev` rather than `pages.dev`. The guide was rewritten to match.
+- `_headers` still works the same way in the `quick-clock` folder.
+- No functions to run: this page has no Google code.
+
 ## v.1.2.1 "Lookout" — New full name for the acronym (2026-12-21)
 **Files changed:** quick-clock/index.html, ReadMe.md (rewritten), Guide.md (rewritten), Cloudflare-Setup.md, ChangeLog.md
 **Files NOT changed:** quick-clock/_headers, and the Google Sheet / Apps Script files (they keep the old name while paused)

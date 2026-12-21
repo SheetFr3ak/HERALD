@@ -1,5 +1,5 @@
 <!--
-  HERALD — ReadMe.md (owner guide) · v.1.2.1 "Lookout"
+  HERALD — ReadMe.md (owner guide) · v.1.2.2 "Lookout"
   Made By Project Sheet/Fr3aks, KS ID Number: 58403730
   Audience: you, the owner. Players read Guide.md instead.
   Why this file was rewritten: the project is now one static page on Cloudflare
@@ -8,7 +8,7 @@
 -->
 
 # 📯 HERALD: Hub for Event Reminders, Alerts, Local time & Dates
-**Owner guide · v.1.2.1 "Lookout"**
+**Owner guide · v.1.2.2 "Lookout"** (the page itself, `index.html`, is v.1.2.1)
 
 HERALD is one web page for Kingshot players. It shows their own time next to UTC game time, converts UTC times, and lets anyone make labelled, repeating calendar events with alerts. A leader can share events as a link. There is **no server, no sign-in and no Google Sheet**, so there is nothing for you to keep running.
 
@@ -18,15 +18,17 @@ HERALD is one web page for Kingshot players. It shows their own time next to UTC
 |---|---|---|
 | `index.html` | `herald/quick-clock/` | The whole website |
 | `_headers` | `herald/quick-clock/` | Safety settings Cloudflare reads. Keep it next to `index.html` |
+| `wrangler.jsonc` | `herald/` (main folder, not inside `quick-clock`) | Tells Cloudflare which folder is the website. Without it the deploy fails |
 | `Cloudflare-Setup.md` | `herald/` | Step by step: put the page online |
 | `ReadMe.md` | `herald/` | This file |
 | `Guide.md` | `herald/` | The player guide. Share it with players |
 | `ChangeLog.md` | `herald/` | What changed in each version |
 
-Only the two files in `quick-clock` go on the website. The rest are for you and your players.
+Only the two files in `quick-clock` are the website. `wrangler.jsonc` points Cloudflare at that folder. The rest are for you and your players.
 
 ```
 herald/
+  wrangler.jsonc
   quick-clock/
     index.html
     _headers
@@ -37,7 +39,7 @@ herald/
 ```
 
 ## 2. Putting it online
-Follow `Cloudflare-Setup.md`. In short: commit the files to your private GitHub repo `herald`, then create a Cloudflare Pages project from that repo with the **build output directory set to `quick-clock`**. You get a free link like `herald-clock.pages.dev`.
+Follow `Cloudflare-Setup.md`. In short: commit the files to your private GitHub repo `herald`, then connect the repo in Cloudflare. The `wrangler.jsonc` file in the repo tells Cloudflare the website is in `quick-clock`, and the deploy command stays `npx wrangler deploy`. You get a free link like `herald-clock.<your-account>.workers.dev`.
 
 **Choose your final address before players start using it.** Saved events and shared links belong to the address they were made on, so moving to a new address later means starting with empty lists.
 
