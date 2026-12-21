@@ -11,6 +11,56 @@
 
 # Change Log
 
+## v.1.2.1 "Lookout" — New full name for the acronym (2026-12-21)
+**Files changed:** quick-clock/index.html, ReadMe.md (rewritten), Guide.md (rewritten), Cloudflare-Setup.md, ChangeLog.md
+**Files NOT changed:** quick-clock/_headers, and the Google Sheet / Apps Script files (they keep the old name while paused)
+
+### Changed
+- **📯 HERALD now stands for "Hub for Event Reminders, Alerts, Local time & Dates"**, because the page is now the Quick Clock plus calendar events, not the alliance and legion roster tool. The short form 📯 HERALD is unchanged.
+- Updated in the subtitle under the title, the page description, and the comments at the top of the page. Version shown in the footer is v.1.2.1.
+- **ReadMe.md and Guide.md rewritten** for the Quick Clock + Events site. The old ones described the paused Google Sheet version.
+- **Cloudflare-Setup.md updated** for the events feature, a first-use check, and a note to choose your final address before players start.
+- No behaviour changed. No functions to run.
+
+## v.1.2.0 "Lookout" — Calendar events with labels and repeats (2026-12-21)
+**Files changed:** quick-clock/index.html, ChangeLog.md
+**Files NOT changed:** quick-clock/_headers, quick-clock/Cloudflare-Setup.md, and the Google Sheet / Apps Script files
+
+### Added
+- **My events** card on the Quick Clock page. Tap Add event to make a labelled reminder.
+- **Labels:** pick from the 15 Kingshot events (including Bear Trap 1, 2 and 3 (shell)) or type your own, up to 24 characters.
+- **Time entry:** type the time in your own time or in UTC game time. Switching keeps the same moment. A live preview shows both.
+- **Repeats:** does not repeat, every day, every other day, every week, every 4 weeks, or custom (every N days or weeks), with a number of times.
+- **Alerts:** none, 5, 15, 30 or 60 minutes before, or 1 day before.
+- **Add to calendar:** makes a standard calendar (.ics) file for one event or all of them. Times are UTC, so repeats stay on game time.
+- **Share links:** a leader can share one event or a list as a link. Players open it, see the times in their own zone and tap Add to calendar. The link's data is never sent to Cloudflare.
+- **Back up:** the same link works as a backup. Paste it into the Share window on another device to bring events back.
+- Events are remembered in this browser only. Edit and Delete (tap twice) are on every saved event.
+
+### Safety
+- Links from other people are checked entry by entry, shown as plain text, limited to 40 events, and never saved until the player taps Save.
+
+### Notes
+- If a country changes its clocks, a repeating event keeps its UTC game time, so the local clock time shifts by an hour.
+- Changes made after an event is in a calendar app must be made in that calendar app too.
+- No functions to run: this page has no Google code.
+
+## v.1.1.1 "Lookout" — Quick Clock only page for Cloudflare (2026-12-20)
+**Files changed:** quick-clock/index.html (new), quick-clock/_headers (new), quick-clock/Cloudflare-Setup.md (new), ChangeLog.md
+**Files NOT changed:** Code.gs, Index.html, ReadMe.md, Guide.md (the Google Sheet / Apps Script version stays at v.1.1.0)
+
+### Added
+- **Standalone Quick Clock page** that runs on Cloudflare Pages with no Google Sheet, no Apps Script and no sign-in. It keeps your local clock, the UTC game clock, the "next UTC day starts at" line, the UTC-to-local converter, and the time zone picker with the "Use my device time" button.
+- **`_headers` file** with security settings: no tracking, no camera/microphone/location, and the page cannot be put inside another site.
+- **Cloudflare-Setup.md**: step-by-step guide for putting the page online (GitHub route and drag-and-drop route).
+
+### Removed (from the Quick Clock page only)
+- Full Schedule, My Events, sign-in and the Leader Panel. They still exist in the v.1.1.0 files above.
+
+### Notes
+- Nothing is sent anywhere. The only thing remembered is a time zone a player picks on purpose, and only in that browser.
+- No functions to run: this page has no Google code.
+
 ## v.1.1.0 "Lookout" — Event catalog, repeats, trap labels (2026-12-20)
 **Files changed:** Code.gs, Index.html, ReadMe.md, Guide.md, ChangeLog.md
 

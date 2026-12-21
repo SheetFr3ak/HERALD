@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📯 HERALD</title>
+<meta name="description" content="HERALD: Hub for Event Reminders, Alerts, Local time &amp; Dates. Quick Clock: your local time, UTC game time, a UTC-to-local converter, and calendar events with labels and repeats.">
+<meta name="theme-color" content="#121212">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%AF%3C/text%3E%3C/svg%3E">
+<!--
+  ============================================================================
+  📯 HERALD: Hub for Event Reminders, Alerts, Local time &amp; Dates 📯
+  index.html  ·  Quick Clock + Events  ·  v.1.2.1 "Lookout"
+  Made By Project Sheet/Fr3aks, KS ID Number: 58403730
+  ============================================================================
+  A single static page for Cloudflare Pages. It has NO server and NO sign-in.
+  Everything is worked out in the browser, and nothing is ever sent anywhere.
+
+  WHY IT WORKS THE WAY IT DOES
+   - Times are held as UTC milliseconds and converted only when drawn, using the
+     browser's Intl API, so daylight saving is always right with no lookup tables.
+   - The device's own time zone is read on every visit and whenever the tab comes
+     back to the front. Only a zone the player picks on purpose is remembered
+     (in this browser only, key herald_tzov); "Use my device time" removes it.
+   - The look is the P.R.I.S.M. dark theme so the portals feel like one family.
+   - The full schedule, sign-in and Leader Panel were left out of this version on
+     purpose. They are still in the repository history (v.1.1.0).
+
+  WHY THE EVENTS WORK THE WAY THEY DO (new in v.1.2.0)
+   - With no server there is nowhere to keep a shared schedule, so events live in
+     two places only: this browser (key herald_events) and the player's own
+     calendar app. The calendar copy is the one that really matters, because it
+     keeps working even if the browser forgets this page.
+   - "Add to calendar" makes a standard .ics file. Every time in it is UTC, and a
+     repeat is written as "every N days" from that UTC time. That matches how the
+     game runs: if a country changes its clocks, the game does not move, so the
+     event keeps its game time and only the local clock time shifts.
+   - A leader shares events as a link. All the data sits after the # in the link.
+     Browsers never send that part to a server, so Cloudflare never sees it.
+   - Anything that arrives in a link is treated as untrusted: it is checked
+     field by field, shown as plain text only, and never saved until the player
+     taps Save.
+  ============================================================================
+-->
+<style>
+/* ---- Theme: same variables as P.R.I.S.M. so the family matches ---- */
+:root{--bg:#121212;--card:#1e1e1e;--card-alt:#242424;--accent1:#bb86fc;--accent2:#03dac6;--info:#4fc3f7;--gold:#ffd54f;--text:#e8e8e8;--muted:#a0a0a0;--soft:#bdbdbd;--line:#333;--danger:#cf6679;--ok:#81c784;--warn:#ffb74d;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5}
+a{color:var(--accent1)}
+button,input,select,textarea{font-family:inherit}
+h1,h2{margin:0}
+header{border-bottom:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.brand-badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:700;letter-spacing:.5px}
+.brand-badge .sf{background:linear-gradient(135deg,#b026ff,#00f2d6);color:#000;font-size:11px;padding:2px 6px;border-radius:4px;font-weight:900}
+.site-title{font-size:16px;font-weight:700;line-height:1.3}
+.site-sub{margin:2px 0 0;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.3px}
+.acro{background:linear-gradient(135deg,#b026ff,#00f2d6);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:1px}
+.mode-toggle{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.mode-toggle{flex-wrap:wrap;justify-content:center}
+.mode-toggle button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--soft);font-size:15px;cursor:pointer}
+.mode-toggle button[aria-checked="true"]{background:var(--accent1);color:#1a1a1a;font-weight:700}
+.sub{margin:0;font-size:12px;color:var(--muted)}
+.pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #2b5a72;background:rgba(79,195,247,.08);color:var(--info);font-family:var(--mono);font-weight:700}
+.pill.ok{border-color:#2e5e34;background:rgba(129,199,132,.08);color:var(--ok);font-family:inherit;font-weight:400}
+.pill.warn{border-color:#6b4f1d;background:rgba(255,183,77,.08);color:var(--warn);font-family:inherit;font-weight:400}
+.pill.bad{border-color:#6b2a35;background:rgba(207,102,121,.08);color:var(--danger);font-family:inherit;font-weight:400}
+main{max-width:620px;margin:0 auto;padding:20px 16px;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2{font-size:16px;display:flex;align-items:center;gap:4px}
+.clock{font-family:var(--mono);font-size:48px;font-weight:700;line-height:1.1;letter-spacing:-1px}
+.clock .s{font-size:28px;color:var(--muted)}.clock .ap{font-size:20px;color:var(--accent1)}
+.date{font-size:15px;color:var(--soft)}
+.small{font-size:13px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid #444;border-radius:4px;background:var(--card-alt);color:var(--text);font-size:15px;cursor:pointer}
+.btn.pri{background:var(--accent1);border-color:var(--accent1);color:#1a1a1a;font-weight:600}
+.btn.teal{background:transparent;border-color:var(--accent2);color:var(--accent2)}
+.btn.ghost{background:transparent;color:var(--soft)}
+.btn.dng{background:transparent;border-color:var(--danger);color:#e88a9a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.slot:focus-visible,.tab:focus-visible,.tipb:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent1);outline-offset:2px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0}
+.field label{font-size:12px;color:var(--muted)}
+input,select{background:var(--card-alt);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:4px;min-height:44px;width:100%;min-width:0;font-size:16px}
+input.mono{font-family:var(--mono)}
+.tipb{width:44px;height:44px;margin:-10px -8px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;cursor:pointer;padding:0}
+.tipb span{width:20px;height:20px;border-radius:50%;border:1.5px solid #777;color:var(--soft);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tipb[aria-expanded="true"] span{border-color:var(--accent1);color:var(--accent1)}
+.tipbox{background:#2d2d2d;border:1px solid #555;border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.result{background:var(--card-alt);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.result .big{font-family:var(--mono);font-size:32px;font-weight:700;color:var(--accent2);line-height:1.2}
+.tabs{display:flex;gap:4px}
+.tab{flex:1 1 0;min-width:0;min-height:56px;padding:4px 2px;border-radius:4px;background:transparent;border:1px solid var(--line);color:var(--soft);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25}
+.tab b{font-size:13px}.tab i{font-size:11px;font-style:normal}
+.tab[aria-pressed="true"]{background:rgba(187,134,252,.16);border-color:var(--accent1);color:var(--text)}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools .btn{font-size:14px;padding:8px 12px}
+.banner{border:1px dashed var(--accent1);background:rgba(187,134,252,.10);border-radius:6px;padding:10px 12px;font-size:13px}
+.grid{display:flex;flex-direction:column;gap:4px}
+.div{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--accent1);background:#2a2238;padding:6px 10px;border-radius:4px;margin-top:4px}
+.slot{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;border-radius:6px;background:var(--card-alt);border:1px solid var(--line);color:var(--text);text-align:left;cursor:pointer;font-size:16px}
+.slot .box{width:22px;height:22px;border-radius:4px;border:2px solid #666;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.slot .lt{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.slot .lt b{font-size:17px}.slot .lt em{font-style:normal;font-size:11px;font-weight:700;color:var(--gold)}
+.slot .ut{font-family:var(--mono);font-size:13px;color:var(--info)}
+.slot[aria-pressed="true"]{background:rgba(3,218,198,.12);border-color:var(--accent2)}
+.slot[aria-pressed="true"] .box{background:var(--accent2);border-color:var(--accent2)}
+.slot.start{border:2px dashed var(--accent1);background:rgba(187,134,252,.14)}
+.slot.start .lt em{color:var(--accent1)}
+.gap{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border-radius:6px;background:transparent;border:1px dashed #444;color:var(--muted);text-align:left;cursor:pointer;font-size:13px}
+.sum{background:var(--card-alt);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
+pre.copy{margin:0;background:#161616;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word;user-select:text}
+.asg{border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.asg .when{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent2)}
+.two{display:flex;gap:8px}.two .btn{flex:1 1 0;min-width:0;font-size:14px;padding:8px 6px}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:600;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:50}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border:1px solid #444;border-radius:8px;padding:18px;width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--soft);font-size:13px;cursor:pointer}
+.match{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 12px;border-radius:6px;background:var(--card-alt);border:1px solid var(--line);color:var(--text);text-align:left;cursor:pointer;width:100%}
+.match small{display:block;color:var(--muted);font-size:12px}
+.seg{display:flex;gap:4px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--soft);border-radius:4px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:rgba(187,134,252,.16);border-color:var(--accent1);color:var(--text)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2d2d2d;border:1px solid #555;color:var(--text);padding:10px 16px;border-radius:8px;font-size:14px;z-index:99;max-width:90%;display:none;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.toast.err{border-color:var(--danger)}.toast.ok{border-color:var(--ok)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;text-align:center;padding:12px 16px}
+footer strong{color:var(--accent1)}
+.hide{display:none!important}
+.cnt{font-family:var(--mono);color:var(--info)}
+.ev{border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--card-alt)}
+.ev.mine{border-color:var(--accent2)}
+.ev .when{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent2)}
+.row2{display:flex;gap:12px;flex-wrap:wrap}.row2>.field{min-width:130px}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--accent1)}
+textarea{background:var(--card-alt);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:4px;width:100%;font-size:16px}
+/* ---- Events (v.1.2.0) ---- */
+.ev h3{margin:0;font-size:17px;word-break:break-word;min-width:0}
+.ev .meta{font-size:13px;color:var(--soft)}
+.ev.done{opacity:.6}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.tag.now{border-color:var(--ok);color:var(--ok)}
+.evbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.evbtns .btn{font-size:14px;padding:6px 12px}
+textarea.link{font-family:var(--mono);font-size:12px;min-height:90px;resize:vertical;word-break:break-all}
+.errmsg{color:#e88a9a;font-size:13px}
+#evList,#sharedList{display:flex;flex-direction:column;gap:10px}
+@media (max-width:380px){.clock{font-size:40px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand-badge"><span class="sf">SF</span><span style="color:var(--accent1)">Sheet/Fr3aks</span></div>
+  <h1 class="site-title">📯 <span class="acro">HERALD</span></h1>
+  <p class="site-sub">Hub for Event Reminders, Alerts, Local time &amp; Dates</p>
+  <p class="sub">Quick Clock: your time, game time (UTC), converter &amp; calendar events</p>
+</header>
+
+<main>
+  <!-- Shown only when someone opens a shared link. Nothing in it is saved until the player taps Save. -->
+  <section class="card hide" id="sharedCard" style="border-color:var(--accent1)" aria-live="polite"></section>
+
+  <section class="card">
+    <div class="row"><h2>Your time</h2><span class="pill ok" id="tzSrc">From your device</span></div>
+    <div class="clock" id="locClock">--:--</div>
+    <div class="date" id="locDate"></div>
+    <div class="small" id="locZone">Your time zone: <strong id="zoneName" style="color:var(--text)">…</strong> <span id="zoneOff"></span>
+      <button type="button" class="tipb" data-tip="Your clock follows your device. If it looks wrong, check that your phone's date &amp; time is set to automatic, or tap Change time zone and pick your city." aria-label="Help: finding your time zone" aria-expanded="false"><span>?</span></button>
+    </div>
+    <div class="tools"><button type="button" class="btn teal" id="btnTz">Not right? Change time zone</button><button type="button" class="btn ghost hide" id="btnTzAuto">Use my device time</button></div>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>UTC · game server time
+      <button type="button" class="tipb" data-tip="UTC is the one clock the whole game uses. Every slot is set in UTC, so we always convert from it. It does not change for daylight saving." aria-label="Help: what is UTC" aria-expanded="false"><span>?</span></button></h2>
+      <span class="pill">UTC</span></div>
+    <div class="clock" id="utcClock" style="color:var(--info)">--:--</div>
+    <div class="date" id="utcDate"></div>
+    <div class="small" id="nextDay"></div>
+  </section>
+
+  <section class="card">
+    <h2>Convert a UTC time</h2>
+    <div class="two" style="gap:12px">
+      <div class="field"><label for="cvT">UTC time (24h)</label><input id="cvT" class="mono" value="18:45" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+      <div class="field"><label for="cvD">UTC day</label><select id="cvD"></select></div>
+    </div>
+    <div><button type="button" class="btn ghost" id="cvNow">Use current UTC time</button></div>
+    <div class="result" id="cvOut"></div>
+  </section>
+
+  <section class="card" id="evCard">
+    <div class="row"><h2>My events
+      <button type="button" class="tipb" data-tip="Events are remembered only in this browser on this device. Tap Add to calendar to copy one into your calendar app. That copy keeps working even if this page forgets it." aria-label="Help: where events are kept" aria-expanded="false"><span>?</span></button></h2>
+      <button type="button" class="btn pri" id="evAdd">＋ Add event</button></div>
+    <div class="small">Make a labelled reminder, once or repeating, and put it in your phone's calendar.</div>
+    <div class="banner hide" id="evWarn">This browser is not letting the page remember events. Tap Add to calendar right after you save one.</div>
+    <div id="evList"></div>
+    <div class="tools" id="evTools">
+      <button type="button" class="btn ghost hide" id="evAll">Add all to calendar</button>
+      <button type="button" class="btn ghost" id="evShareAll">Share or back up my events</button>
+    </div>
+    <div class="small">If a button does nothing, open this page in Chrome or Safari instead of an app's built-in browser.</div>
+  </section>
+</main>
+
+<footer>📯 HERALD · Made By <strong>Project Sheet/Fr3aks</strong>, KS ID Number: <strong>58403730</strong> · <span id="ver">v.1.2.1 · Quick Clock + Events</span></footer>
+
+<div class="modal-bg" id="mTz" role="dialog" aria-modal="true" aria-labelledby="mTzH"><div class="modal">
+  <div class="row"><h2 id="mTzH" style="font-size:18px">Change your time zone</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="small">Not sure which one is yours?
+    <button type="button" class="tipb" data-tip="Search for the biggest city near you. Or use the device button: the portal reads the zone your phone already uses." aria-label="Help" aria-expanded="false"><span>?</span></button></div>
+  <button type="button" class="btn teal" id="tzDevice">Use my device's time zone</button>
+  <div class="field"><label for="tzQ">Search a city or zone</label><input id="tzQ" autocomplete="off" placeholder="e.g. Kathmandu, London, Asia/Tokyo"></div>
+  <div id="tzMatches" style="display:flex;flex-direction:column;gap:6px"></div>
+  <div id="tzNote" class="small" style="color:var(--soft)"></div>
+  </div></div>
+
+<div class="modal-bg" id="mEv" role="dialog" aria-modal="true" aria-labelledby="mEvH"><div class="modal">
+  <div class="row"><h2 id="mEvH" style="font-size:18px">Add an event</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="field"><label for="evPick">Quick pick</label><select id="evPick"></select></div>
+  <div class="field"><label for="evLabel">Label (up to 24 characters)</label><input id="evLabel" maxlength="24" autocomplete="off" placeholder="e.g. Bear Trap 1"></div>
+  <div class="field"><label id="evModeL">Type the time in</label>
+    <div class="seg" role="group" aria-labelledby="evModeL"><button type="button" id="evMYou" aria-pressed="true">Your time</button><button type="button" id="evMUtc" aria-pressed="false">UTC (game time)</button></div></div>
+  <div class="two" style="gap:12px">
+    <div class="field"><label for="evDate">Date</label><input id="evDate" type="date"></div>
+    <div class="field"><label for="evTime">Time</label><input id="evTime" type="time"></div>
+  </div>
+  <div class="result" id="evPrev" aria-live="polite"></div>
+  <div class="field"><label for="evLen">How long</label><select id="evLen"></select></div>
+  <div class="field"><label for="evAlert">Alert</label><select id="evAlert"></select></div>
+  <div class="field"><label for="evRep">Repeat</label><select id="evRep">
+    <option value="none">Does not repeat</option><option value="1">Every day</option><option value="2">Every other day</option><option value="7">Every week</option><option value="28">Every 4 weeks</option><option value="custom">Custom (you choose)</option></select></div>
+  <div class="two hide" id="evCustom" style="gap:12px; align-items:flex-end">
+    <div class="field"><label for="evN">Every</label><input id="evN" type="number" min="1" max="365" inputmode="numeric" value="3"></div>
+    <div class="field"><label for="evU">Unit</label><select id="evU"><option value="days">days</option><option value="weeks">weeks</option></select></div>
+  </div>
+  <div class="field hide" id="evCountF"><label for="evCount">How many times in total (including the first)</label><input id="evCount" type="number" min="2" max="365" inputmode="numeric" value="10"></div>
+  <div class="small hide" id="evDst">Repeats keep the same UTC game time. If your country changes its clocks, your local time for the later ones shifts by an hour, just like the game's.</div>
+  <div class="errmsg hide" id="evErr" role="alert"></div>
+  <div class="two"><button type="button" class="btn" id="evSave">Save</button><button type="button" class="btn pri" id="evSaveAdd">Save &amp; add to calendar</button></div>
+</div></div>
+
+<div class="modal-bg" id="mShare" role="dialog" aria-modal="true" aria-labelledby="mShareH"><div class="modal">
+  <div class="row"><h2 id="mShareH" style="font-size:18px">Share or back up</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="small" id="shNote"></div>
+  <textarea id="shLink" class="link" readonly aria-label="Link to these events"></textarea>
+  <div class="two"><button type="button" class="btn pri" id="shCopy">Copy link</button><button type="button" class="btn teal hide" id="shNative">Share…</button></div>
+  <div class="small" id="shWarn" style="color:var(--warn)"></div>
+  <div class="field"><label for="shIn">Got a link or code from someone? Paste it here</label><input id="shIn" autocomplete="off" placeholder="Paste a HERALD link"></div>
+  <button type="button" class="btn teal" id="shImport">Look at it</button>
+</div></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+'use strict';
+
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function p2(n) { return ('0' + n).slice(-2); }
+var DAY_TITLES = { 1: 'Chief Minister (Construction)', 2: 'Chief Minister (Research)', 3: 'No Title', 4: 'Noble Advisor (Troop Training)', 5: 'Chief Minister or Noble Advisor' };
+var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var DAY_MS = 864e5;
+
+/* Cities for the time zone picker. Offsets are worked out live, so DST is always right. */
+var CITIES = [
+ ['Honolulu','Pacific/Honolulu'],['Anchorage','America/Anchorage'],['Los Angeles','America/Los_Angeles'],['Vancouver','America/Vancouver'],['Phoenix','America/Phoenix'],['Denver','America/Denver'],['Mexico City','America/Mexico_City'],['Chicago','America/Chicago'],['New York','America/New_York'],['Toronto','America/Toronto'],['Bogotá','America/Bogota'],['Lima','America/Lima'],['Caracas','America/Caracas'],['Halifax','America/Halifax'],['Santiago','America/Santiago'],['Buenos Aires','America/Argentina/Buenos_Aires'],['São Paulo','America/Sao_Paulo'],['St. John\'s','America/St_Johns'],['Reykjavik','Atlantic/Reykjavik'],['London','Europe/London'],['Dublin','Europe/Dublin'],['Lisbon','Europe/Lisbon'],['Lagos','Africa/Lagos'],['Madrid','Europe/Madrid'],['Paris','Europe/Paris'],['Berlin','Europe/Berlin'],['Rome','Europe/Rome'],['Stockholm','Europe/Stockholm'],['Warsaw','Europe/Warsaw'],['Cairo','Africa/Cairo'],['Athens','Europe/Athens'],['Istanbul','Europe/Istanbul'],['Johannesburg','Africa/Johannesburg'],['Nairobi','Africa/Nairobi'],['Moscow','Europe/Moscow'],['Riyadh','Asia/Riyadh'],['Tehran','Asia/Tehran'],['Dubai','Asia/Dubai'],['Karachi','Asia/Karachi'],['Mumbai','Asia/Kolkata'],['Kathmandu','Asia/Kathmandu'],['Dhaka','Asia/Dhaka'],['Bangkok','Asia/Bangkok'],['Jakarta','Asia/Jakarta'],['Singapore','Asia/Singapore'],['Manila','Asia/Manila'],['Hong Kong','Asia/Hong_Kong'],['Perth','Australia/Perth'],['Seoul','Asia/Seoul'],['Tokyo','Asia/Tokyo'],['Adelaide','Australia/Adelaide'],['Brisbane','Australia/Brisbane'],['Sydney','Australia/Sydney'],['Auckland','Pacific/Auckland'],['Chatham Islands','Pacific/Chatham'],['Fiji','Pacific/Fiji'],['UTC','UTC']
+];
+
+
+var S = { tz: '', tzSrc: 'auto' };
+var lastMin = -1;   // the minute the event list was last redrawn (see tickClocks)
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+
+/* =====================================================================
+ * TIME HELPERS — everything is UTC milliseconds until the moment of display
+ * ===================================================================== */
+function tzOffsetMin(tz, ms) {                 // minutes the zone is ahead of UTC at that instant
+  var f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  var p = {}; f.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+  var asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60000);
+}
+function offLabel(min) { var s = min < 0 ? '−' : '+', a = Math.abs(min); return 'UTC' + s + p2(Math.floor(a / 60)) + ':' + p2(a % 60); }
+function fmtTime(ms, tz, secs) {
+  var o = { timeZone: tz, hour: 'numeric', minute: '2-digit' }; if (secs) o.second = '2-digit';
+  return new Intl.DateTimeFormat(undefined, o).format(new Date(ms));
+}
+function fmtDate(ms, tz, long) {
+  return new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: long ? 'long' : 'short', month: long ? 'long' : 'short', day: 'numeric', year: long ? 'numeric' : undefined }).format(new Date(ms));
+}
+function localDayKey(ms, tz) { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms)); }
+function utcHM(min) { var m = ((min % 1440) + 1440) % 1440; return p2(Math.floor(m / 60)) + ':' + p2(m % 60); }
+function detectTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } }
+function tzOk(tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; } }
+
+/* =====================================================================
+ * TIPS (? bubbles)
+ * ===================================================================== */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('.tipb') : null;
+  if (!b) return;
+  e.preventDefault();
+  var host = b.parentNode, box = b.__box;
+  if (box && box.parentNode) { box.parentNode.removeChild(box); b.__box = null; b.setAttribute('aria-expanded', 'false'); return; }
+  box = document.createElement('div'); box.className = 'tipbox'; box.setAttribute('role', 'tooltip');
+  box.innerHTML = b.getAttribute('data-tip');
+  var anchor = host.closest('.row, h2, .small, label') || host;
+  if (anchor.tagName === 'H2' && anchor.parentNode.classList.contains('row')) anchor = anchor.parentNode;
+  (anchor.parentNode || host).insertBefore(box, anchor.nextSibling);
+  b.__box = box; b.setAttribute('aria-expanded', 'true');
+});
+
+var tT;
+function toast(msg, kind) {
+  var t = $('#toast'); t.textContent = msg; t.className = 'toast ' + (kind || ''); t.style.display = 'block';
+  clearTimeout(tT); tT = setTimeout(function () { t.style.display = 'none'; }, 3800);
+}
+
+/* =====================================================================
+ * QUICK CLOCK
+ * ===================================================================== */
+function tickClocks() {
+  var now = Date.now();
+  var lt = fmtTime(now, S.tz, true), m = lt.match(/^(.*?)(\d{1,2}:\d{2})(:\d{2})(.*)$/);
+  $('#locClock').innerHTML = m ? esc(m[1] + m[2]) + '<span class="s">' + esc(m[3]) + '</span>' + (m[4].trim() ? ' <span class="ap">' + esc(m[4].trim()) + '</span>' : '') : esc(lt);
+  $('#locDate').textContent = fmtDate(now, S.tz, true);
+  var u = new Date(now);
+  $('#utcClock').innerHTML = p2(u.getUTCHours()) + ':' + p2(u.getUTCMinutes()) + '<span class="s">:' + p2(u.getUTCSeconds()) + '</span>';
+  $('#utcDate').textContent = fmtDate(now, 'UTC', true);
+  var nextMid = Date.UTC(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate() + 1);
+  var sameDay = localDayKey(nextMid, S.tz) === localDayKey(now, S.tz);
+  $('#nextDay').innerHTML = 'The next UTC day starts at <strong style="color:var(--gold)">' + esc(fmtTime(nextMid, S.tz)) + '</strong> your time ' + (sameDay ? 'today' : 'tomorrow') + '.';
+  /* WHY here: the "in 3 h 20 min" tags on events need a refresh, but once a minute is
+   * plenty. Doing it on the minute change keeps the page light on a phone battery. */
+  var mk = Math.floor(now / 60000);
+  if (mk !== lastMin) { lastMin = mk; if (EV) { renderEvents(); renderShared(); } }
+}
+function renderZoneLine() {
+  $('#zoneName').textContent = S.tz;
+  $('#zoneOff').textContent = '(' + offLabel(tzOffsetMin(S.tz, Date.now())) + ')';
+  $('#tzSrc').textContent = S.tzSrc === 'auto' ? 'From your device' : 'Set by you';
+  $('#btnTzAuto').classList.toggle('hide', S.tzSrc === 'auto');   // the way back to the device clock only shows after an override
+}
+function fillConvDays() {
+  var sel = $('#cvD'), now = new Date(), base = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()), html = '';
+  [0, -1, 1, 2].forEach(function (d) { var ms = base + d * DAY_MS; html += '<option value="' + ms + '">' + esc(fmtDate(ms, 'UTC')) + (d === 0 ? ' (today)' : '') + '</option>'; });
+  sel.innerHTML = html;
+}
+function slotLabelFor(min) {   // the 30-minute slot a UTC minute-of-day falls in
+  var m = ((min % 1440) + 1440) % 1440;
+  if (m < 15) return { text: '00:00–00:15 UTC', edge: true };
+  if (m >= 1425) return { text: '23:45–00:00 UTC', edge: true };
+  var s = Math.floor((m - 15) / 30) * 30 + 15;
+  return { text: utcHM(s) + '–' + utcHM(s + 30) + ' UTC', edge: false };
+}
+function runConvert() {
+  var v = $('#cvT').value.trim().replace('.', ':'), out = $('#cvOut');
+  var m = v.match(/^(\d{1,2}):?(\d{2})$/);
+  if (!m || +m[1] > 23 || +m[2] > 59) { out.innerHTML = '<span class="small">Type a time like 18:45 (24-hour, UTC).</span>'; return; }
+  var min = (+m[1]) * 60 + (+m[2]), ms = +$('#cvD').value + min * 60000;
+  var sl = slotLabelFor(min), dayTxt = '';
+  out.innerHTML = '<span class="small">That is, for you</span><span class="big">' + esc(fmtTime(ms, S.tz)) + '</span>' +
+    '<span style="font-size:14px;color:var(--soft)">' + esc(fmtDate(ms, S.tz)) + ' · ' + esc(S.tz) + '</span>' +
+    '<span class="small" style="margin-top:4px">Game slot ' + esc(sl.text) + esc(dayTxt) + (sl.edge ? ' · edge slot, only 15 min counts' : '') + '</span>';
+}
+
+/* =====================================================================
+ * TIME ZONE PICKER
+ * ===================================================================== */
+/* WHY: the device clock is the source of truth. It is read again on every visit,
+ * every sign-in and whenever the page comes back to the front, so a player who
+ * travels is never stuck on an old zone. Only a zone the player picks on purpose
+ * is remembered (key herald_tzov), and "Use my device time" removes it again.
+ * Nothing is sent anywhere: this page has no server and stores nothing but that one choice. */
+function setTz(tz, src) {
+  if (src === 'auto') { tz = detectTz(); store('herald_tzov', ''); }
+  else { if (!tzOk(tz)) { toast('That time zone is not recognised.', 'err'); return; } store('herald_tzov', tz); }
+  S.tz = tz; S.tzSrc = src === 'auto' ? 'auto' : 'chosen';
+  renderZoneLine(); tickClocks(); runConvert();
+  renderEvents(); renderShared();   // event times are shown in the player's zone, so redraw them too
+}
+function tzList() {
+  var now = Date.now();
+  return CITIES.map(function (c) { return { name: c[0], tz: c[1], off: tzOffsetMin(c[1], now) }; });
+}
+function renderTzPicker() {
+  var q = $('#tzQ').value.trim().toLowerCase(), list = tzList(), html = '';
+  var all = [];
+  try { all = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []).map(function (z) { return { name: z.split('/').pop().replace(/_/g, ' '), tz: z }; }); } catch (e) {}
+  var pool = list.concat(all.filter(function (a) { return !list.some(function (l) { return l.tz === a.tz; }); }));
+  var hits = q ? pool.filter(function (c) { return c.name.toLowerCase().indexOf(q) > -1 || c.tz.toLowerCase().indexOf(q) > -1; }).slice(0, 8) : [];
+  hits.forEach(function (c) { if (c.off === undefined) c.off = tzOffsetMin(c.tz, Date.now()); });
+  if (q && !hits.length) html = '<span class="small">No match. Try a bigger city nearby.</span>';
+  hits.forEach(function (c) {
+    html += '<button type="button" class="match" data-tz="' + esc(c.tz) + '"><span><strong>' + esc(c.name) + '</strong><small>' + esc(c.tz) + ' · ' + esc(offLabel(c.off)) + '</small></span><span style="font-family:var(--mono);color:var(--accent2)">' + esc(fmtTime(Date.now(), c.tz)) + '</span></button>';
+  });
+  $('#tzMatches').innerHTML = html;
+  var note = ''; if (hits.length && hits[0].off % 60 !== 0 && Math.abs(hits[0].off % 60) === 45) note = 'This zone is on a :45 offset. Good news: the game slots land neatly on :00 and :30 for you.';
+  $('#tzNote').textContent = note;
+}
+/* =====================================================================
+ * MODALS
+ * ===================================================================== */
+function openM(id) { $(id).classList.add('open'); var f = $(id).querySelector('input,button'); }
+function closeM(id) { $(id).classList.remove('open'); }
+$$('[data-close]').forEach(function (b) { b.addEventListener('click', function () { b.closest('.modal-bg').classList.remove('open'); }); });
+$$('.modal-bg').forEach(function (m) { m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('open'); }); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $$('.modal-bg.open').forEach(function (m) { m.classList.remove('open'); }); });
+
+/* =====================================================================
+ * EVENTS (v.1.2.0): saved reminders, share links and calendar files
+ * ===================================================================== */
+/* Each saved event is a plain record:
+ *   id     local handle used by the buttons (letters and digits only)
+ *   uid    the calendar's name for it. Keeping it the same when the player edits an
+ *          event, and raising rev, lets calendar apps treat a re-imported file as an
+ *          update instead of a second copy.
+ *   rev    how many times it was edited (becomes SEQUENCE in the calendar file)
+ *   label  up to 24 characters of plain text
+ *   start  the FIRST time, in UTC milliseconds
+ *   dur    length in minutes
+ *   every  0 for a one-off, otherwise the gap in days between repeats
+ *   count  how many times in total (1 for a one-off)
+ *   alert  minutes before to ping, or -1 for none
+ * Every repeat is "every N days", because weekly (7) and every 4 weeks (28) are just
+ * N = 7 and N = 28. One rule means one thing to test and no odd weekday cases. */
+var EV_KEY = 'herald_events', MAX_EVENTS = 60, MAX_SHARE = 40, MAX_SPAN_DAYS = 1826;
+var T_MIN = Date.UTC(2024, 0, 1), T_MAX = Date.UTC(2036, 0, 1);   // the range we accept, so a typo or a bad link cannot make nonsense dates
+var PRESETS = ['KvK Prep', 'Bear Trap 1', 'Bear Trap 2', 'Bear Trap 3 (shell)', 'Castle Battle', 'Swordland Summit League', 'Swordland Showdown', 'Tri-Alliance Clash', 'Sanctuary Battles', 'Alliance Brawl', 'Viking Vengeance', 'Kingdom Transfer', 'Flamedragon Tyrant', 'Strongest Governor', 'Hero Rally'];
+var LENGTHS = [[15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [300, '5 hours'], [1440, '24 hours']];
+var ALERTS = [[-1, 'No alert'], [5, '5 minutes before'], [15, '15 minutes before'], [30, '30 minutes before'], [60, '1 hour before'], [1440, '1 day before']];
+var LEN_VALS = LENGTHS.map(function (x) { return x[0]; }), ALERT_VALS = ALERTS.map(function (x) { return x[0]; });
+var EV = { list: [], shared: null, editId: null, mode: 'own', confirmId: '', storeOk: true, shareList: [] };
+var confirmT;
+
+/* ---- small helpers ---- */
+function partsIn(ms, tz) {          // the wall-clock pieces of an instant in a zone
+  var f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+  var p = {}; f.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+  return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute };
+}
+/* WHY the read-back: when clocks spring forward, some wall times (like 2:30 am) do not
+ * exist. We work the UTC moment out, then read it back in the zone. If the wall time does
+ * not match what was typed, we say so instead of quietly saving a different time.
+ * When clocks fall back, a wall time happens twice; the first one wins. */
+function zonedToUtc(y, mo, d, h, mi, tz) {
+  var guess = Date.UTC(y, mo - 1, d, h, mi);
+  var t = guess - tzOffsetMin(tz, guess) * 60000;
+  var t2 = guess - tzOffsetMin(tz, t) * 60000;
+  var tries = [t2, t];
+  for (var i = 0; i < tries.length; i++) {
+    var b = partsIn(tries[i], tz);
+    if (b.y === y && b.mo === mo && b.d === d && b.h === h && b.mi === mi) return tries[i];
+  }
+  return null;
+}
+function utcStr(ms) { var d = new Date(ms); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' UTC · ' + fmtDate(ms, 'UTC'); }
+function fmtIn(ms) {
+  var m = Math.round(ms / 60000);
+  if (m <= 0) return 'now';
+  if (m < 60) return 'in ' + m + ' min';
+  var h = Math.floor(m / 60);
+  if (h < 24) return 'in ' + h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+  return 'in ' + Math.floor(h / 24) + ' d' + (h % 24 ? ' ' + (h % 24) + ' h' : '');
+}
+function pickText(list, v) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return list[i][1]; return ''; }
+function repText(e) {
+  if (!e.every) return 'Once';
+  var t = e.every === 1 ? 'Every day' : e.every === 2 ? 'Every other day' : e.every === 7 ? 'Every week' : e.every === 28 ? 'Every 4 weeks' : e.every % 7 === 0 ? 'Every ' + (e.every / 7) + ' weeks' : 'Every ' + e.every + ' days';
+  return t + ', ' + e.count + ' times';
+}
+/* Labels are plain text. Control characters and the invisible "flip the text direction"
+ * characters are removed, because a shared link is typed by someone else and could use
+ * them to make a label look like something it is not. */
+function cleanLabel(s) {
+  if (typeof s !== 'string') return '';
+  s = s.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+  return Array.from(s).slice(0, 24).join('').trim();   // Array.from keeps emoji whole when cutting
+}
+function newId() { return 'h' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+function hash32(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('00000000' + h.toString(16)).slice(-8); }
+function contentUid(e) { return 'h' + hash32(e.label + '|' + e.start + '|' + e.dur + '|' + e.every + '|' + e.count); }   // same event => same uid, so a calendar does not get doubles
+
+/* The ONE gatekeeper. Everything that becomes an event (the form, saved storage and
+ * links from other people) passes through here, so there is one set of rules. */
+function validEv(r) {
+  if (!r || typeof r !== 'object') return null;
+  var label = cleanLabel(r.label); if (!label) return null;
+  var start = Math.round(+r.start / 60000) * 60000;
+  if (!isFinite(start) || start < T_MIN || start >= T_MAX) return null;
+  var dur = +r.dur; if (LEN_VALS.indexOf(dur) < 0) return null;
+  var every = +r.every; if (!(every === 0 || (every >= 1 && every <= 365 && every % 1 === 0))) return null;
+  var count = every ? +r.count : 1;
+  if (every && !(count >= 2 && count <= 365 && count % 1 === 0)) return null;
+  if ((count - 1) * every > MAX_SPAN_DAYS) return null;
+  var alert = +r.alert; if (ALERT_VALS.indexOf(alert) < 0) return null;
+  return { id: newId(), uid: newId(), rev: 0, label: label, start: start, dur: dur, every: every, count: count, alert: alert };
+}
+/* Which occurrence is next? Occurrence i starts at start + i * every days. One that is
+ * still running counts as "now" until it ends, so it does not vanish mid-event. */
+function occInfo(e, now) {
+  var step = (e.every || 0) * DAY_MS, len = e.dur * 60000, i = 0;
+  if (!step) return now - len > e.start ? { state: 'done' } : { state: e.start <= now ? 'now' : 'next', ms: e.start, n: 1 };
+  if (now - len > e.start) i = Math.ceil((now - len - e.start) / step);
+  if (i >= e.count) return { state: 'done' };
+  var ms = e.start + i * step;
+  return { state: ms <= now ? 'now' : 'next', ms: ms, n: i + 1 };
+}
+function findEv(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+function liveOnly(list) { var now = Date.now(); return list.filter(function (e) { return occInfo(e, now).state !== 'done'; }); }
+
+/* ---- saving in this browser ---- */
+function storageOk() { try { localStorage.setItem('herald_t', '1'); localStorage.removeItem('herald_t'); return true; } catch (e) { return false; } }
+function persist() {
+  try {
+    localStorage.setItem(EV_KEY, JSON.stringify(EV.list.map(function (e) { return { id: e.id, uid: e.uid, rev: e.rev, label: e.label, start: e.start, dur: e.dur, every: e.every, count: e.count, alert: e.alert }; })));
+    EV.storeOk = true;
+  } catch (err) { EV.storeOk = false; }
+}
+function loadEvents() {
+  var out = [], raw = store(EV_KEY);
+  if (!raw) return out;
+  try {
+    var a = JSON.parse(raw);
+    if (Array.isArray(a)) a.slice(0, MAX_EVENTS).forEach(function (r) {
+      var e = validEv(r); if (!e) return;   // even our own saved data is re-checked: it could have been edited by hand
+      if (typeof r.id === 'string' && /^[a-z0-9]{3,30}$/i.test(r.id)) e.id = r.id;
+      if (typeof r.uid === 'string' && /^[a-z0-9]{3,40}$/i.test(r.uid)) e.uid = r.uid;
+      e.rev = Math.max(0, Math.min(99999, parseInt(r.rev, 10) || 0));
+      out.push(e);
+    });
+  } catch (err) {}
+  return out;
+}
+
+/* ---- the calendar file (.ics) ---- */
+function icsEsc(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+function icsDT(ms) { var d = new Date(ms); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + p2(d.getUTCSeconds()) + 'Z'; }
+function u8(ch) { var c = ch.codePointAt(0); return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
+/* The calendar standard allows at most 75 bytes per line. Longer lines are split and the
+ * next line starts with a space. We count bytes (not letters) so an emoji is never cut in half. */
+function fold(line) {
+  var out = [], cur = '', bytes = 0;
+  Array.from(line).forEach(function (ch) {
+    var b = u8(ch), limit = out.length ? 74 : 75;
+    if (bytes + b > limit) { out.push(cur); cur = ch; bytes = b; } else { cur += ch; bytes += b; }
+  });
+  out.push(cur);
+  return out.join('\r\n ');
+}
+function trigger(min) { return min === 1440 ? '-P1D' : min === 60 ? '-PT1H' : '-PT' + min + 'M'; }
+function buildIcs(list) {
+  var stamp = icsDT(Date.now());
+  var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Project Sheet/Fr3aks//HERALD//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  list.forEach(function (e) {
+    L.push('BEGIN:VEVENT', 'UID:' + e.uid + '@herald', 'DTSTAMP:' + stamp, 'SEQUENCE:' + (e.rev || 0),
+      'DTSTART:' + icsDT(e.start), 'DTEND:' + icsDT(e.start + e.dur * 60000));
+    if (e.every) L.push('RRULE:FREQ=DAILY;INTERVAL=' + e.every + ';COUNT=' + e.count);
+    L.push('SUMMARY:' + icsEsc(e.label),
+      'DESCRIPTION:' + icsEsc('Game time: ' + utcStr(e.start) + '. ' + repText(e) + '. Made with HERALD by Project Sheet/Fr3aks.'));
+    if (e.alert >= 0) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(e.label), 'TRIGGER:' + trigger(e.alert), 'END:VALARM');
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n') + '\r\n';
+}
+function slug(s) { return (s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30)) || 'event'; }
+function downloadIcs(text, name) {
+  try {
+    var url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
+    var a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 8000);   // kept alive a while: some phones read the file late
+    return true;
+  } catch (err) { return false; }
+}
+function addToCalendar(list) {
+  list = liveOnly(list);
+  if (!list.length) { toast('Nothing to add: those events have already finished.', 'err'); return; }
+  var ok = downloadIcs(buildIcs(list), list.length === 1 ? 'herald-' + slug(list[0].label) + '.ics' : 'herald-events.ics');
+  if (ok) toast('Calendar file ready. Open it to add ' + (list.length === 1 ? 'the event' : list.length + ' events') + '.', 'ok');
+  else toast('Your browser could not make the file. Try Chrome or Safari.', 'err');
+}
+
+/* ---- share links ----
+ * The link holds a short list: [label, start in minutes, length, every, count, alert].
+ * It is turned into text safe for a link (base64 with - and _ so no characters need
+ * escaping). Short on purpose: Discord cuts messages at 2000 characters. */
+function b64e(s) {
+  var bin = encodeURIComponent(s).replace(/%([0-9A-F]{2})/g, function (_, h) { return String.fromCharCode(parseInt(h, 16)); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64d(t) {
+  t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '=';
+  var bin = atob(t), out = '';
+  for (var i = 0; i < bin.length; i++) out += '%' + ('0' + bin.charCodeAt(i).toString(16)).slice(-2);
+  return decodeURIComponent(out);
+}
+function pageBase() { return location.href.split('#')[0]; }
+function shareUrl(list) {
+  return pageBase() + '#e1=' + b64e(JSON.stringify(list.map(function (e) { return [e.label, Math.round(e.start / 60000), e.dur, e.every, e.count, e.alert]; })));
+}
+/* A link comes from someone else, so it is checked like a stranger's note: size limit,
+ * must decode, must be a list, and every entry must pass validEv or it is dropped. */
+function parseShare(s) {
+  s = String(s || '').trim();
+  var i = s.indexOf('#e1='), code = i > -1 ? s.slice(i + 4) : s.replace(/^e1=/, '');
+  code = code.replace(/\s+/g, '');
+  if (!code || code.length > 12000) return null;
+  var arr; try { arr = JSON.parse(b64d(code)); } catch (err) { return null; }
+  if (!Array.isArray(arr)) return null;
+  var out = [], bad = Math.max(0, arr.length - MAX_SHARE);
+  arr.slice(0, MAX_SHARE).forEach(function (r) {
+    var e = Array.isArray(r) ? validEv({ label: r[0], start: r[1] * 60000, dur: r[2], every: r[3], count: r[4], alert: r[5] }) : null;
+    if (e) { e.uid = contentUid(e); out.push(e); } else bad++;
+  });
+  return { events: out, bad: bad };
+}
+function clearHash() { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } }
+function checkHash() {
+  if (location.hash.indexOf('#e1=') !== 0) return;
+  var r = parseShare(location.hash); clearHash();
+  if (!r || !r.events.length) { toast('That link did not hold any readable events.', 'err'); return; }
+  EV.shared = r; renderShared();
+}
+
+/* ---- drawing the lists ---- */
+function evHtml(e, shared) {
+  var now = Date.now(), o = occInfo(e, now), done = o.state === 'done';
+  var h = '<div class="ev' + (done ? ' done' : '') + (shared ? '' : ' mine') + '" data-id="' + esc(e.id) + '"><div class="row"><h3>' + esc(e.label) + '</h3>';
+  h += done ? '<span class="tag">Finished</span>' : o.state === 'now' ? '<span class="tag now">Happening now</span>' : '<span class="tag">' + esc(fmtIn(o.ms - now)) + '</span>';
+  h += '</div>';
+  if (!done) h += '<div class="when">' + esc(fmtTime(o.ms, S.tz)) + '</div><div class="meta">' + esc(fmtDate(o.ms, S.tz)) + ' · your time</div><div class="meta" style="color:var(--info)">' + esc(utcStr(o.ms)) + '</div>';
+  h += '<div class="meta">' + esc(repText(e)) + (e.every && !done ? ' (next is ' + o.n + ' of ' + e.count + ')' : '') + ' · ' + esc(pickText(LENGTHS, e.dur)) + ' long · ' + esc(pickText(ALERTS, e.alert)) + '</div>';
+  h += '<div class="evbtns"><button type="button" class="btn teal" data-act="cal"' + (done ? ' disabled' : '') + '>Add to calendar</button>';
+  if (!shared) h += '<button type="button" class="btn" data-act="share"' + (done ? ' disabled' : '') + '>Share</button><button type="button" class="btn" data-act="edit">Edit</button><button type="button" class="btn dng" data-act="del">' + (EV.confirmId === e.id ? 'Tap again to delete' : 'Delete') + '</button>';
+  return h + '</div></div>';
+}
+function renderEvents() {
+  var now = Date.now();
+  var rows = EV.list.map(function (e) { return { e: e, o: occInfo(e, now) }; });
+  rows.sort(function (a, b) {          // soonest first, finished ones sink to the bottom
+    var ad = a.o.state === 'done', bd = b.o.state === 'done';
+    return ad !== bd ? (ad ? 1 : -1) : (a.o.ms || 0) - (b.o.ms || 0);
+  });
+  $('#evList').innerHTML = rows.length ? rows.map(function (r) { return evHtml(r.e, false); }).join('') : '<div class="small">No events yet. Tap Add event to make one, or open a link someone shared with you.</div>';
+  $('#evAll').classList.toggle('hide', liveOnly(EV.list).length < 2);
+  $('#evShareAll').classList.toggle('hide', !liveOnly(EV.list).length);
+  $('#evWarn').classList.toggle('hide', EV.storeOk);
+}
+function renderShared() {
+  var c = $('#sharedCard');
+  if (!EV.shared) { c.classList.add('hide'); c.innerHTML = ''; return; }
+  var n = EV.shared.events.length;
+  var h = '<h2>📯 Shared with you</h2><div class="small">Someone sent you ' + n + ' event' + (n === 1 ? '' : 's') + '. Nothing is saved until you tap Save.' +
+    (EV.shared.bad ? ' ' + EV.shared.bad + ' entr' + (EV.shared.bad === 1 ? 'y was' : 'ies were') + ' skipped because they were not valid.' : '') + '</div><div id="sharedList">' +
+    EV.shared.events.map(function (e) { return evHtml(e, true); }).join('') + '</div>' +
+    '<div class="tools"><button type="button" class="btn pri" data-sact="save">Save to My events</button><button type="button" class="btn teal" data-sact="all">Add all to calendar</button><button type="button" class="btn ghost" data-sact="x">Dismiss</button></div>';
+  c.innerHTML = h; c.classList.remove('hide');
+}
+function saveShared() {
+  var live = liveOnly(EV.shared.events), added = 0;
+  live.forEach(function (e) {
+    var dup = EV.list.some(function (x) { return x.uid === e.uid; });
+    if (!dup && EV.list.length < MAX_EVENTS) { EV.list.push(e); added++; }
+  });
+  persist(); EV.shared = null; renderShared(); renderEvents();
+  toast(added ? 'Saved ' + added + ' event' + (added === 1 ? '' : 's') + ' to My events.' : 'Nothing new to save: they were already in your list or have finished.', added ? 'ok' : '');
+}
+
+/* ---- share / back up window ---- */
+function openShare(list) {
+  list = liveOnly(list);
+  if (!list.length) { toast('There is nothing to share: those events have finished.', 'err'); return; }
+  var cut = list.length > MAX_SHARE; list = list.slice(0, MAX_SHARE);
+  var url = shareUrl(list);
+  $('#shNote').textContent = list.length === 1 ? 'Anyone who opens this link sees the event in their own time and can add it to their calendar.' : 'Anyone who opens this link sees these ' + list.length + ' events in their own time. Keep it as a backup, or open it on another device.';
+  $('#shLink').value = url;
+  $('#shWarn').textContent = (url.length > 1800 ? 'This link is long, and Discord may not accept it. Share fewer events at once. ' : '') + (cut ? 'Only the first ' + MAX_SHARE + ' events are included.' : '');
+  $('#shNative').classList.toggle('hide', !navigator.share);
+  $('#shIn').value = '';
+  openM('#mShare');
+}
+function copyText(el) {
+  el.focus(); el.select(); try { el.setSelectionRange(0, el.value.length); } catch (e) {}
+  var done = function () { toast('Link copied.', 'ok'); };
+  var fallback = function () { var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (ok) done(); else toast('Press and hold the link, then choose Copy.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(done, fallback); else fallback();
+}
+
+/* ---- the add / edit form ---- */
+function fillSelects() {
+  $('#evPick').innerHTML = '<option value="">Type my own below</option>' + PRESETS.map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join('');
+  $('#evLen').innerHTML = LENGTHS.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('');
+  $('#evAlert').innerHTML = ALERTS.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('');
+}
+function syncModeBtns() { $('#evMYou').setAttribute('aria-pressed', EV.mode === 'own' ? 'true' : 'false'); $('#evMUtc').setAttribute('aria-pressed', EV.mode === 'utc' ? 'true' : 'false'); }
+function setFields(ms) {
+  var p = partsIn(ms, EV.mode === 'utc' ? 'UTC' : S.tz);
+  $('#evDate').value = p.y + '-' + p2(p.mo) + '-' + p2(p.d); $('#evTime').value = p2(p.h) + ':' + p2(p.mi);
+}
+function readStart() {
+  var dm = $('#evDate').value.match(/^(\d{4})-(\d{2})-(\d{2})$/), tm = $('#evTime').value.match(/^(\d{1,2}):(\d{2})$/);
+  if (!dm || !tm) return { err: 'Pick a date and a time.' };
+  var y = +dm[1], mo = +dm[2], d = +dm[3], h = +tm[1], mi = +tm[2];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || new Date(Date.UTC(y, mo - 1, d)).getUTCMonth() !== mo - 1) return { err: 'That date or time is not valid.' };
+  var ms = EV.mode === 'utc' ? Date.UTC(y, mo - 1, d, h, mi) : zonedToUtc(y, mo, d, h, mi, S.tz);
+  if (ms === null) return { err: 'That time does not exist on that day in your time zone, because the clocks change then. Pick a different time.' };
+  return { ms: ms };
+}
+function readRepeat() {
+  var rep = $('#evRep').value, every = 0, count = 1;
+  if (rep === 'none') return { every: 0, count: 1 };
+  if (rep === 'custom') {
+    var n = parseInt($('#evN').value, 10);
+    if (!(n >= 1)) return { err: 'Type how often it repeats, for example 3.' };
+    every = n * ($('#evU').value === 'weeks' ? 7 : 1);
+  } else every = +rep;
+  if (every > 365) return { err: 'It can repeat at most every 365 days.' };
+  count = parseInt($('#evCount').value, 10);
+  if (!(count >= 2 && count <= 365)) return { err: 'Type how many times in total, from 2 to 365.' };
+  if ((count - 1) * every > MAX_SPAN_DAYS) return { err: 'That would run for more than 5 years. Lower the number of times.' };
+  return { every: every, count: count };
+}
+function showErr(msg) { var b = $('#evErr'); b.textContent = msg || ''; b.classList.toggle('hide', !msg); }
+function updPrev() {
+  var out = $('#evPrev'), r = readStart();
+  if (r.err) { out.innerHTML = '<span class="small">' + esc(r.err) + '</span>'; return; }
+  var rp = readRepeat(), last = '';
+  if (!rp.err && rp.every) last = ' · last one ' + fmtDate(r.ms + (rp.count - 1) * rp.every * DAY_MS, S.tz);
+  out.innerHTML = '<span class="small">In your time (' + esc(S.tz) + ')</span><span class="big" style="font-size:24px">' + esc(fmtTime(r.ms, S.tz)) + '</span>' +
+    '<span style="font-size:14px;color:var(--soft)">' + esc(fmtDate(r.ms, S.tz)) + esc(last) + '</span>' +
+    '<span class="small" style="margin-top:4px;color:var(--info)">Game time: ' + esc(utcStr(r.ms)) + '</span>';
+}
+function syncRep() {
+  var v = $('#evRep').value;
+  $('#evCustom').classList.toggle('hide', v !== 'custom'); $('#evCountF').classList.toggle('hide', v === 'none'); $('#evDst').classList.toggle('hide', v === 'none');
+  updPrev();
+}
+function setMode(m) {
+  if (m === EV.mode) return;
+  var r = readStart();          // read with the OLD mode so the same moment carries over to the new one
+  EV.mode = m; syncModeBtns();
+  if (!r.err) setFields(r.ms);
+  updPrev();
+}
+function openForm(e) {
+  EV.editId = e ? e.id : null; EV.mode = 'own'; syncModeBtns(); showErr('');
+  $('#mEvH').textContent = e ? 'Edit event' : 'Add an event';
+  var start = e ? e.start : Math.ceil((Date.now() + 60000) / 3600000) * 3600000;   // new events start at the next full hour
+  $('#evLabel').value = e ? e.label : ''; $('#evPick').value = e && PRESETS.indexOf(e.label) > -1 ? e.label : '';
+  setFields(start);
+  $('#evLen').value = String(e ? e.dur : 30); $('#evAlert').value = String(e ? e.alert : 15);
+  var rv = 'none'; $('#evN').value = '3'; $('#evU').value = 'days'; $('#evCount').value = String(e && e.every ? e.count : 10);
+  if (e && e.every) {
+    if ([1, 2, 7, 28].indexOf(e.every) > -1) rv = String(e.every);
+    else { rv = 'custom'; if (e.every % 7 === 0) { $('#evN').value = String(e.every / 7); $('#evU').value = 'weeks'; } else $('#evN').value = String(e.every); }
+  }
+  $('#evRep').value = rv; syncRep(); openM('#mEv');
+}
+function readForm() {
+  var label = cleanLabel($('#evLabel').value);
+  if (!label) return { err: 'Give the event a label, for example Bear Trap 1.' };
+  var s = readStart(); if (s.err) return s;
+  var rp = readRepeat(); if (rp.err) return rp;
+  if (!rp.every && s.ms < Date.now()) return { err: 'That time has already passed. Pick a time in the future.' };
+  var e = validEv({ label: label, start: s.ms, dur: +$('#evLen').value, every: rp.every, count: rp.count, alert: +$('#evAlert').value });
+  if (!e) return { err: 'Please check the date. Events can be set from 2024 to 2035.' };
+  return { ev: e };
+}
+function saveForm(thenAdd) {
+  var r = readForm(); if (r.err) { showErr(r.err); return; }
+  var e = r.ev, old = EV.editId ? findEv(EV.list, EV.editId) : null;
+  if (old) { e.id = old.id; e.uid = old.uid; e.rev = (old.rev || 0) + 1; EV.list[EV.list.indexOf(old)] = e; }
+  else { if (EV.list.length >= MAX_EVENTS) { showErr('You have ' + MAX_EVENTS + ' events saved. Delete one first.'); return; } EV.list.push(e); }
+  persist(); renderEvents(); closeM('#mEv');
+  toast(old ? 'Event updated. If it is already in your calendar, change it there too.' : 'Event saved.', 'ok');
+  if (thenAdd) addToCalendar([e]);
+}
+
+
+/* =====================================================================
+ * WIRING AND START UP
+ * ===================================================================== */
+$('#btnTz').onclick = function () { $('#tzQ').value = ''; renderTzPicker(); openM('#mTz'); };
+$('#tzDevice').onclick = function () { setTz('', 'auto'); closeM('#mTz'); };
+$('#btnTzAuto').onclick = function () { setTz('', 'auto'); toast('Using your device time again.', 'ok'); };
+document.addEventListener('visibilitychange', function () { if (!document.hidden && S.tzSrc === 'auto' && detectTz() !== S.tz) setTz('', 'auto'); });
+$('#tzQ').oninput = renderTzPicker;
+$('#mTz').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-tz]') : null; if (b) { setTz(b.getAttribute('data-tz'), 'chosen'); closeM('#mTz'); } });
+$('#cvT').oninput = runConvert; $('#cvD').onchange = runConvert;
+$('#cvNow').onclick = function () { var n = new Date(); $('#cvT').value = p2(n.getUTCHours()) + ':' + p2(n.getUTCMinutes()); fillConvDays(); runConvert(); };
+
+/* ---- events wiring ---- */
+$('#evAdd').onclick = function () { openForm(null); };
+$('#evSave').onclick = function () { saveForm(false); };
+$('#evSaveAdd').onclick = function () { saveForm(true); };
+$('#evMYou').onclick = function () { setMode('own'); };
+$('#evMUtc').onclick = function () { setMode('utc'); };
+$('#evRep').onchange = syncRep;
+$('#evPick').onchange = function () { if (this.value) $('#evLabel').value = this.value; };
+$('#evLabel').oninput = function () { if ($('#evPick').value !== this.value) $('#evPick').value = ''; };   // typing your own wording clears the quick pick
+['input', 'change'].forEach(function (t) { $('#mEv').addEventListener(t, function () { showErr(''); updPrev(); }); });
+$('#evAll').onclick = function () { addToCalendar(EV.list); };
+$('#evShareAll').onclick = function () { openShare(EV.list); };
+$('#evList').addEventListener('click', function (ev) {
+  var b = ev.target.closest ? ev.target.closest('[data-act]') : null; if (!b) return;
+  var card = b.closest('.ev'), id = card && card.getAttribute('data-id'), e = findEv(EV.list, id); if (!e) return;
+  var act = b.getAttribute('data-act');
+  if (act === 'cal') addToCalendar([e]);
+  else if (act === 'share') openShare([e]);
+  else if (act === 'edit') openForm(e);
+  else if (act === 'del') {
+    if (EV.confirmId === id) {                    // second tap within a few seconds = really delete (no pop-up box to dismiss by accident)
+      EV.list = EV.list.filter(function (x) { return x.id !== id; }); EV.confirmId = ''; clearTimeout(confirmT);
+      persist(); renderEvents(); toast('Event deleted. Calendar copies are not removed.', 'ok');
+    } else {
+      EV.confirmId = id; renderEvents(); clearTimeout(confirmT);
+      confirmT = setTimeout(function () { EV.confirmId = ''; renderEvents(); }, 3500);
+    }
+  }
+});
+$('#sharedCard').addEventListener('click', function (ev) {
+  var a = ev.target.closest ? ev.target.closest('[data-act],[data-sact]') : null; if (!a || !EV.shared) return;
+  if (a.getAttribute('data-act') === 'cal') { var card = a.closest('.ev'), e = findEv(EV.shared.events, card && card.getAttribute('data-id')); if (e) addToCalendar([e]); return; }
+  var s = a.getAttribute('data-sact');
+  if (s === 'save') saveShared();
+  else if (s === 'all') addToCalendar(EV.shared.events);
+  else if (s === 'x') { EV.shared = null; renderShared(); }
+});
+$('#shCopy').onclick = function () { copyText($('#shLink')); };
+$('#shLink').onfocus = function () { this.select(); };
+$('#shNative').onclick = function () { try { navigator.share({ title: 'HERALD events', text: 'Kingshot events for your calendar:', url: $('#shLink').value }).catch(function () {}); } catch (e) {} };
+$('#shImport').onclick = function () {
+  var r = parseShare($('#shIn').value);
+  if (!r || !r.events.length) { toast('That does not look like a HERALD link with events in it.', 'err'); return; }
+  EV.shared = r; renderShared(); closeM('#mShare');
+};
+window.addEventListener('hashchange', checkHash);
+
+var ov = store('herald_tzov');
+if (ov && tzOk(ov)) { S.tz = ov; S.tzSrc = 'chosen'; } else { S.tz = detectTz(); S.tzSrc = 'auto'; }
+fillConvDays(); renderZoneLine();
+fillSelects(); EV.storeOk = storageOk(); EV.list = loadEvents();
+tickClocks(); runConvert(); renderEvents(); checkHash();
+setInterval(tickClocks, 1000);
+})();
+</script>
+</body>
+</html>

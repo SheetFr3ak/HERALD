@@ -1,126 +1,91 @@
 <!--
-  HERALD — ReadMe.md (owner guide) · v.1.1.0 "Lookout"
+  HERALD — ReadMe.md (owner guide) · v.1.2.1 "Lookout"
   Made By Project Sheet/Fr3aks, KS ID Number: 58403730
-  Audience: the Sheet owner. Players read Guide.md instead.
+  Audience: you, the owner. Players read Guide.md instead.
+  Why this file was rewritten: the project is now one static page on Cloudflare
+  Pages. The old version of this file described the Google Sheet / Apps Script
+  portal, which is paused (see section 7).
 -->
 
-# 📯 HERALD: Hub for Event Reminders, Alliance Legions & Duties 📯
-**Owner guide · v.1.1.0 "Lookout"**
+# 📯 HERALD: Hub for Event Reminders, Alerts, Local time & Dates
+**Owner guide · v.1.2.1 "Lookout"**
 
-HERALD is a schedule for every kind of Kingshot event across many kingdoms. Leaders type events and place players using a **web panel**, so nobody but you (and people you trust with Sheet access) ever needs to open the Sheet. A separate Discord bot (a later release) reads a read-only feed to send reminders.
+HERALD is one web page for Kingshot players. It shows their own time next to UTC game time, converts UTC times, and lets anyone make labelled, repeating calendar events with alerts. A leader can share events as a link. There is **no server, no sign-in and no Google Sheet**, so there is nothing for you to keep running.
 
 ## 1. Files
 
-| File | Where it goes |
+| File | Where it goes | What it is |
+|---|---|---|
+| `index.html` | `herald/quick-clock/` | The whole website |
+| `_headers` | `herald/quick-clock/` | Safety settings Cloudflare reads. Keep it next to `index.html` |
+| `Cloudflare-Setup.md` | `herald/` | Step by step: put the page online |
+| `ReadMe.md` | `herald/` | This file |
+| `Guide.md` | `herald/` | The player guide. Share it with players |
+| `ChangeLog.md` | `herald/` | What changed in each version |
+
+Only the two files in `quick-clock` go on the website. The rest are for you and your players.
+
+```
+herald/
+  quick-clock/
+    index.html
+    _headers
+  Cloudflare-Setup.md
+  ReadMe.md
+  Guide.md
+  ChangeLog.md
+```
+
+## 2. Putting it online
+Follow `Cloudflare-Setup.md`. In short: commit the files to your private GitHub repo `herald`, then create a Cloudflare Pages project from that repo with the **build output directory set to `quick-clock`**. You get a free link like `herald-clock.pages.dev`.
+
+**Choose your final address before players start using it.** Saved events and shared links belong to the address they were made on, so moving to a new address later means starting with empty lists.
+
+## 3. Updating later
+1. Replace the file(s) in your folder.
+2. In VS Code: Source Control, type a message, **Commit**, then **Sync Changes**.
+3. Cloudflare publishes the new version by itself in about a minute.
+
+Keep `ChangeLog.md` current with every release. Versions are v.X.X.X (each digit 0 to 9): first digit for a big change, second for a feature or fix in one file, third for wording or a tiny fix.
+
+**Functions to run:** none, ever. This version has no Google code.
+
+## 4. What the page does
+
+| Part | What it does |
 |---|---|
-| `Code.gs` | Apps Script editor, file `Code.gs` |
-| `Index.html` | Apps Script editor, HTML file named exactly `Index` |
-| `ReadMe.md`, `Guide.md`, `ChangeLog.md` | Not installed. Keep for reference; share `Guide.md` with players |
+| Your time | The device's own clock and time zone, read again every visit. A player can pick another zone on purpose and switch back |
+| UTC | Game server time, plus when the next UTC day starts in the player's time |
+| Convert a UTC time | UTC time and day in, the player's local time out, with the 30-minute game slot |
+| My events | Make, edit, delete and sort a player's own events. Each has a label, a start time, a length, an alert and an optional repeat |
+| Add to calendar | Downloads a standard calendar file (`.ics`) for one event or all of them |
+| Share or back up | Makes one link that holds the events. Opening it shows them in the viewer's time. Nothing is saved until they tap Save |
 
-## 2. First-time setup
+**Event options**
+- **Label:** pick from the 15 Kingshot events (KvK Prep, Bear Trap 1, Bear Trap 2, Bear Trap 3 (shell), Castle Battle, Swordland Summit League, Swordland Showdown, Tri-Alliance Clash, Sanctuary Battles, Alliance Brawl, Viking Vengeance, Kingdom Transfer, Flamedragon Tyrant, Strongest Governor, Hero Rally) or type your own, up to 24 characters.
+- **Time:** typed in the player's own time or in UTC, with a switch. Switching keeps the same moment.
+- **Length:** 15 minutes, 30 minutes, 1, 2, 3 or 5 hours, or 24 hours. New events start at 30 minutes.
+- **Alert:** none, 5, 15, 30 or 60 minutes before, or 1 day before. New events start at 15 minutes.
+- **Repeat:** does not repeat, every day, every other day, every week, every 4 weeks, or custom (every N days or weeks), with a total number of times from 2 to 365.
 
-1. New **Google Sheet** (e.g. "HERALD Data"). Keep it private.
-2. **Extensions → Apps Script** (it must be opened from the Sheet).
-3. Replace all of `Code.gs` with the supplied file.
-4. **+ → HTML**, name it `Index`, paste `Index.html`. Save.
-5. Run the function `onOpen` once and accept the permission prompts. Reload the Sheet.
-6. Run the function `setupHerald` once. It creates the tabs, adds kingdom 321 with alliances APT, NXT, WPX, GOD, and creates the secret pepper.
-7. In the Sheet use **Portal Settings → 2. Create the owner account…**. Enter your KS ID (58403730), name, and kingdom. **Write down the temporary code it shows.**
-8. **Deploy → New deployment → Web app**: Execute as **Me**, access **Anyone**. Copy the URL for players.
-9. Open the URL, sign in with your KS ID and the temporary code, then change the code under **Email & edit code**.
+**Limits:** 60 saved events per browser, 40 events per share link, dates from 2024 to 2035, and a repeating series can run for at most 5 years.
 
-### Updating later
-Paste the new files, then **Deploy → Manage deployments → pencil → New version → Deploy**. Saving alone does not update the live page.
-When a release says so (v.1.1.0 does), also run `setupHerald` once. It is the upgrade step: safe to repeat, it adds new tab columns and catalog entries and never erases data.
+## 5. Privacy and safety
+- **Nothing is sent anywhere.** The page has no server. Saved events and a chosen time zone stay in the player's own browser.
+- **Share links hide their data after the `#`.** Browsers never send that part to Cloudflare, so the events in a link are not visible to anyone but the people who have the link.
+- **Links from other people are treated as untrusted.** Each entry is checked, shown as plain text, and not saved until the player taps Save.
+- **`_headers`** stops the page from loading anything from other sites and from being placed inside another site.
+- A browser can forget saved events (cleared data, private mode). The copy in the player's calendar app is the one that lasts. The page says this in a help bubble.
 
-## 3. Functions: run and don't run
+## 6. Known limits and things not yet verified
+- **Calendar files have been checked in desktop Chrome only.** Nobody has tried them on a real iPhone or Android yet. Ask a few volunteers before you announce it widely.
+- **Alerts depend on the calendar app.** Apple Calendar should honour the alert in the file. Google Calendar may ignore it when importing, so check before promising alerts.
+- **Changes after adding:** if a player edits an event on the page after adding it to their calendar, the calendar copy does not change. They must change it in the calendar app too. Deleting on the page does not delete the calendar copy.
+- **Inside Discord and other apps:** a built-in browser may not download files. Players should open the link in Chrome or Safari.
+- **Game dates:** the page does not know when any event happens. Leaders and players type the times. The page never guesses from game rules.
 
-**Run from the editor:** `onOpen` (once, to authorize) and `setupHerald` (once).
-**Run from the Sheet menu "Portal Settings":** every `menu…` item. They need the Sheet's pop-ups, so running them from the editor fails.
-**Never run from the editor:** any `api_…` function (the page calls them), and any function ending in `_`.
+## 7. The paused Sheet version
+The Google Sheet and Apps Script portal (rosters, legions, KvK prep slot picking, leader panel, bot feed) was left out of this version because it needed too much setup. It is still in your repository history as **v.1.1.0**, and its files keep the old name. Nothing here depends on it.
 
-## 4. The Portal Settings menu
-
-| Item | Use it to |
-|---|---|
-| 1. First-time setup | Same as `setupHerald` (safe to repeat, does not erase data) |
-| 2. Create the owner account… | Make your owner login with a temporary code |
-| Add a kingdom… | Add another kingdom (gets the default event types) |
-| Add a leader… / Remove a leader… | Give or take leader rights for one kingdom. The person must already be registered |
-| Reset a player's edit code… | Give a temporary code to a player who is locked out |
-| Bot feed link & key… | Show the feed URL and its key for the bot's owner |
-| Rebuild Coverage tab | Refresh Coverage manually |
-| Protection status & email quota | Players, circuit breaker, emails left today |
-
-## 5a. The event catalog, repeats and labels
-
-- Each kingdom has the full catalog in its **EventTypes** rows. Leaders switch types on or off in **Leader Panel → Settings**. A new kingdom starts with only KvK Prep on.
-- The hints and unlock days are **approximate community information**, not rules, and differ between kingdoms. Leaders can correct them. Nothing is switched on automatically.
-- A kingdom's **server start date** (typed by a leader; the Kingdom Age Tracker on Kingshot.net shows when a kingdom opened) lets the panel say "server day N" and whether an event may be available yet.
-- **Repeats:** when adding a group event a leader can choose "repeat every N days" and how many in total (up to 30). They become separate events, so a changed time or a cancelled date is one edit, or "this and all later".
-- **Label:** a short tag on group events, mainly for Bear Hunt traps (Trap 1, Trap 2, Trap 3 (shell)). Create one event series per trap.
-
-## 5. Leaders and the Leader Panel
-
-- The **Admins** tab lists who is a leader: a KS ID plus a kingdom number, or `*` for owner (all kingdoms).
-- Leaders use the **Leader Panel** on the site: Events, Roster, Slots, Settings. The server checks leader rights on every action, so hiding the Sheet is enough protection.
-- Leaders only see and change their own kingdom. The owner can switch between kingdoms.
-- To make someone a leader: they register as a player first, then use **Add a leader…**.
-
-## 6. Sheet tabs
-
-| Tab | Holds |
-|---|---|
-| Kingdoms | One row per kingdom: name, Discord server and channel IDs, server start date |
-| Alliances | Tags per kingdom, old-name aliases, active flag |
-| EventTypes | The event catalog per kingdom: kind (Group or Appointment), switched on or off, hint, approximate unlock day |
-| Events | Every event: kingdom, type, audience, start, end, note, status, label (e.g. Trap 2), series ID (events created by one repeat share it) |
-| Roster | Per player and kingdom: alliance, legion, Starter/Sub/Pending, delivery channel (Discord for now) |
-| Players | KS ID, name, time zone, dates. Codes and emails are **not** here |
-| Admins | Leaders |
-| Availability | One row per player, event and day, with slot offsets and the assigned slot |
-| Coverage | Which players can play each slot |
-| Activity | Small log, trimmed automatically |
-
-Slot offsets are minutes after that day's 00:00 UTC (`-15` is the first edge slot). Days 1–4 have 49 slots, Day 5 has 69. Prep runs 130 hours, Monday 00:00 to Saturday 10:00 UTC. Avoid hand-editing while players are saving.
-
-## 7. The bot feed
-
-`…/exec?feed=1` returns JSON (`herald-feed/1`) of kingdoms, alliances and events. It holds **no player data**.
-- `&kingdom=321` limits it to one kingdom. `&since=<version>` returns a short "unchanged" answer when nothing changed. `&key=…` is needed if you turned the key on.
-- Poll every 1–2 minutes. Use **Bot feed link & key…** to see the link.
-
-## 8. Sign-in and privacy
-
-- KS ID plus an edit code (6–32 characters). Codes are stored only as salted and peppered SHA-256 hashes, repeated 120 times, in Script Properties.
-- 5 wrong codes lock a KS ID for 15 minutes. Sessions last 6 hours.
-- Optional reset email with one-time codes. Limits: 10 minutes between emails, 3 per day per KS ID, 5 per hour per browser, and the last 20 of Google's daily quota are never used.
-- Anyone can register a KS ID that isn't theirs first. If that happens use **Reset a player's edit code…** and give the temporary code to the real owner.
-- Players can delete themselves; leaders can delete a player. Both erase Players, Roster, Availability and the stored secrets.
-- **Never delete the `PEPPER` script property.** Every code depends on it.
-
-## 9. Limits
-
-- Email quota is per Google account. If P.R.I.S.M. uses the same account, they share it.
-- Script Properties hold about 500 KB (about 200 bytes per player).
-- Each save takes a second or two.
-- Phase 1 is Discord-only. Players without Discord miss reminders; the roster keeps a Delivery channel column so email or a calendar feed can be added later.
-- The iPhone Apple Calendar download inside the Apps Script frame is untested. Please test once.
-
-## 10. Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| "Server not reachable" | You opened a preview, not the web app URL |
-| Changes don't show | Make a **New version** under Manage deployments |
-| "Authorization required" | Run `onOpen` once and accept permissions |
-| Menu missing | Reload the Sheet; script must be opened from Extensions |
-| Player sees no events | They are Pending, or on the wrong kingdom. Place them in the Roster tab |
-| Leader button missing | They aren't in Admins for that kingdom, or must sign in again |
-
-## 11. Roadmap
-1. **Lookout** (this release): schedule foundation.
-2. **Signal**: channel reminders with a role ping.
-3. **Courier**: personal DM reminders.
-4. **Garrison**: growth, extra delivery channels, webhook roster posts.
-Each phase is tested by 10–20 volunteers first.
+## 8. Planned, not built
+These come only when you say go: a KvK countdown (needs a confirmed prep Monday), Discord channel reminders (Signal), personal Discord messages (Courier), and growth tools (Garrison). A Discord bot needs a place to read events from, which this page does not have, so that decision comes first.
