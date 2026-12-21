@@ -11,6 +11,23 @@
 
 # Change Log
 
+## v.1.1.0 "Lookout" — Event catalog, repeats, trap labels (2026-12-20)
+**Files changed:** Code.gs, Index.html, ReadMe.md, Guide.md, ChangeLog.md
+
+### Added
+- **Event catalog.** Every kingdom now has the full list of Kingshot events: KvK Prep, Swordland Summit League, Swordland Showdown, Tri-Alliance Clash, Bear Hunt, Sanctuary Battles, Castle Battle, Alliance Brawl, Viking Vengeance, Kingdom Transfer, Flamedragon Tyrant, Strongest Governor and Hero Rally. Leaders switch on only the ones their kingdom has. A new kingdom starts with only KvK Prep on.
+- **Hints and unlock days** on each event type, clearly approximate and editable by leaders (some events roll out to groups of kingdoms, so the numbers differ).
+- **Server start date** per kingdom, typed by a leader. The panel shows "server day N" and, beside each switched-off event, whether it may be available yet. A link to the Kingdom Age Tracker on Kingshot.net helps find the date.
+- **Repeats.** "Repeat every N days, X times" (up to 30) creates ordinary events that share a series. Change or cancel one alone, or "this and all later" (later ones shift by the same amount of time).
+- **Label** on group events (for example Trap 1, Trap 2, Trap 3 (shell) for Bear Hunt). It shows next to the event name for players and in the bot feed.
+- Bot feed: events now carry `label` and `seriesId`, event types carry `unlockDay`, kingdoms carry `serverStart`.
+
+### Changed
+- The setup function is now called `setupHerald` (it was `setupWatch`), and the browser-storage keys now start with `herald_`. Every player's browser forgets any saved kingdom or time-zone choice once, which is harmless.
+- Old type names are renamed in place (events follow): Sword Land Summit → Swordland Summit League, Land → Swordland Showdown, Tri-Alliance → Tri-Alliance Clash. Their on/off state is kept.
+- Tabs gain columns on the right (Kingdoms: Server start; EventTypes: Unlock hint, Unlock day; Events: Label, Series ID). Old columns never move.
+- **Upgrade step:** run `setupHerald` once after pasting. It is safe to repeat and never erases data.
+
 ## v.1.0.2 "Lookout" — Device time first (2026-12-20)
 **Files changed:** Index.html, Code.gs (version number only), Guide.md, ReadMe.md, ChangeLog.md
 

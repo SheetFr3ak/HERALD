@@ -7,7 +7,7 @@
 <!--
   ============================================================================
   📯 HERALD: Hub for Event Reminders, Alliance Legions &amp; Duties 📯
-  Index.html  ·  v.1.0.2 "Lookout"  (formerly W.A.T.C.H.)
+  Index.html  ·  v.1.1.0 "Lookout"  (formerly W.A.T.C.H.)
   Made By Project Sheet/Fr3aks, KS ID Number: 58403730
   ============================================================================
   The page players see. One file on purpose (HTML + CSS + JS) because Apps
@@ -257,7 +257,7 @@ textarea{background:var(--card-alt);border:1px solid var(--line);color:var(--tex
 </div>
 </main>
 
-<footer>📯 HERALD · Made By <strong>Project Sheet/Fr3aks</strong>, KS ID Number: <strong>58403730</strong> · <span id="ver">v.1.0.2 · Lookout</span></footer>
+<footer>📯 HERALD · Made By <strong>Project Sheet/Fr3aks</strong>, KS ID Number: <strong>58403730</strong> · <span id="ver">v.1.1.0 · Lookout</span></footer>
 
 <!-- ============================ MODALS ============================ -->
 <div class="modal-bg" id="mTz" role="dialog" aria-modal="true" aria-labelledby="mTzH"><div class="modal">
@@ -332,6 +332,7 @@ textarea{background:var(--card-alt);border:1px solid var(--line);color:var(--tex
 <div class="modal-bg" id="mEv" role="dialog" aria-modal="true" aria-labelledby="mEvH"><div class="modal">
   <div class="row"><h2 id="mEvH" style="font-size:18px">Add event</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
   <div class="field"><label for="evType">Event type</label><select id="evType"></select></div>
+  <div class="field" id="evLabBox"><label for="evLab">Label (optional, e.g. Trap 1 or Trap 3 (shell))</label><input id="evLab" maxlength="24"></div>
   <div id="evAudBox" class="row2">
     <div class="field"><label for="evAud">Who is it for</label><select id="evAud"><option value="Kingdom">Whole kingdom</option><option value="Alliance">One alliance</option><option value="Legion">One legion</option></select></div>
     <div class="field" id="evAlBox"><label for="evAl">Alliance</label><select id="evAl"></select></div>
@@ -343,6 +344,11 @@ textarea{background:var(--card-alt);border:1px solid var(--line);color:var(--tex
     <div class="field" id="evDurBox"><label for="evDur">Length (minutes)</label><input id="evDur" type="number" min="5" max="4320" value="60"></div>
   </div>
   <div class="small" id="evPrev"></div>
+  <div id="evRepBox"><div class="row2">
+    <div class="field"><label for="evEvery">Repeat every (days)</label><input id="evEvery" type="number" min="0" max="60" value="0"></div>
+    <div class="field"><label for="evTimes">How many in total</label><input id="evTimes" type="number" min="1" max="30" value="1"></div>
+  </div><div class="small" id="evRepNote">Leave "Repeat every" at 0 for a single event.</div></div>
+  <div class="field" id="evScopeBox"><label for="evScope">This event is part of a repeat</label><select id="evScope"><option value="one">Change this one only</option><option value="later">Change this and all later ones</option></select></div>
   <div class="field"><label for="evNote2">Note (optional, shown to players)</label><input id="evNote2" maxlength="200"></div>
   <div class="field" id="evStatBox"><label for="evStat">Status</label><select id="evStat"></select></div>
   <button type="button" class="btn pri" id="evSave">Save event</button>
@@ -384,7 +390,7 @@ var S = {
   cycles: [], cycleId: '', day: 1, view: 'quick',
   sel: {}, asg: {}, dirty: false, hadLocal: false,
   range: false, rangeStart: null, collapse: false, open: {},
-  version: 'v.1.0.2', release: 'Lookout', loaded: false, pendingSave: false,
+  version: 'v.1.1.0', release: 'Lookout', loaded: false, pendingSave: false,
   kingdoms: [], kingdom: '', events: [], asgTouched: {}, evFilter: 'mine',
   lead: null, ldTab: 'events', ldKd: '', ldDay: 1, ldEvent: '', ldSlots: null, ldEdit: null, ask: null
 };
@@ -518,11 +524,11 @@ function runConvert() {
 /* WHY: the device clock is the source of truth. It is read again on every visit,
  * every sign-in and whenever the page comes back to the front, so a player who
  * travels is never stuck on an old zone. Only a zone the player picks on purpose
- * is remembered (key watch_tzov), and "Use my device time" removes it again.
+ * is remembered (key herald_tzov), and "Use my device time" removes it again.
  * The server copy (used later by the Discord bot) is refreshed each time. */
 function setTz(tz, src) {
-  if (src === 'auto') { tz = detectTz(); store('watch_tzov', ''); }
-  else { if (!tzOk(tz)) { toast('That time zone is not recognised.', 'err'); return; } store('watch_tzov', tz); }
+  if (src === 'auto') { tz = detectTz(); store('herald_tzov', ''); }
+  else { if (!tzOk(tz)) { toast('That time zone is not recognised.', 'err'); return; } store('herald_tzov', tz); }
   S.tz = tz; S.tzSrc = src === 'auto' ? 'auto' : 'chosen';
   if (S.token) call('api_setTz', S.device, S.token, tz);
   renderZoneLine(); tickClocks(); runConvert(); if (S.loaded) renderFull(); if (S.events && S.events.length) renderEvents();
@@ -807,7 +813,7 @@ function setAuthTab(t) {
 }
 $$('#authSeg button').forEach(function (b) { b.onclick = function () { setAuthTab(b.getAttribute('data-a')); }; });
 function afterAuth(r) {
-  S.token = r.token; S.profile = r.profile; S.kingdom = r.profile.kingdom; store('watch_kd', S.kingdom); S.cycles = r.cycles; S.lead = null;
+  S.token = r.token; S.profile = r.profile; S.kingdom = r.profile.kingdom; store('herald_kd', S.kingdom); S.cycles = r.cycles; S.lead = null;
   pickDefaultCycle();
   // The device clock wins. The zone saved on the server is only a last-known copy.
   // One exception: a browser that hides its zone and reports UTC while the saved zone is different.
@@ -939,7 +945,7 @@ function renderKd() {
 }
 document.addEventListener('change', function (e) {
   if (e.target.classList && e.target.classList.contains('kdSelect')) {
-    S.kingdom = e.target.value; store('watch_kd', S.kingdom); resetDays(); S.dirty = false; S.hadLocal = false; loadEvents();
+    S.kingdom = e.target.value; store('herald_kd', S.kingdom); resetDays(); S.dirty = false; S.hadLocal = false; loadEvents();
   }
 });
 function renderRegOptions() {
@@ -957,12 +963,13 @@ function loadEvents() {
   return call('api_events', S.device, S.token, S.kingdom).then(function (r) {
     if (!r.ok) { toast(r.error, 'err'); return; }
     if (S.token && !r.signedIn) { sessionLost(); return; }
-    S.kingdom = r.kingdom; store('watch_kd', r.kingdom); S.events = r.events; S.cycles = r.cycles;
+    S.kingdom = r.kingdom; store('herald_kd', r.kingdom); S.events = r.events; S.cycles = r.cycles;
     if (!S.cycles.length) S.cycleId = ''; else if (!S.cycles.some(function (c) { return c.id === S.cycleId; })) pickDefaultCycle();
     renderEvents(); renderFull(); runConvert();
     if (S.token && S.cycleId && !S.dirty && S.view === 'full') loadMine().then(renderFull);
   });
 }
+function evName(e) { return e.type + (e.label ? ' · ' + e.label : ''); }
 function audLabel(e) {
   return e.audience === 'Kingdom' ? 'Whole kingdom' : e.audience === 'Alliance' ? '[' + e.alliance + ']' : '[' + e.alliance + '] Legion ' + e.legion;
 }
@@ -984,7 +991,7 @@ function renderEvents() {
     var key = localDayKey(e.start, S.tz);
     if (key !== lastKey) { html += '<div class="div">' + esc(fmtDate(e.start, S.tz)) + ' · your date</div>'; lastKey = key; }
     var live = now >= e.start && now <= e.end, appt = e.mode === 'Appointment';
-    html += '<div class="ev' + (e.mine ? ' mine' : '') + '"><div class="row"><strong>' + esc(e.type) + '</strong><span class="pill' + (e.mine ? ' ok' : '') + '">' + esc(audLabel(e)) + '</span></div>' +
+    html += '<div class="ev' + (e.mine ? ' mine' : '') + '"><div class="row"><strong>' + esc(evName(e)) + '</strong><span class="pill' + (e.mine ? ' ok' : '') + '">' + esc(audLabel(e)) + '</span></div>' +
       '<div class="when">' + esc(fmtTime(e.start, S.tz)) + '</div>' +
       '<div class="small">' + (appt ? 'Prep week: ' + esc(fmtDate(e.start, 'UTC')) + ' – ' + esc(fmtDate(e.end, 'UTC')) + ' (UTC)' : esc(utcStamp(e.start)) + ' · ' + Math.round((e.end - e.start) / 60000) + ' min') + '</div>' +
       '<div class="small" style="color:' + (live ? 'var(--ok)' : 'var(--gold)') + '">' + (live ? 'Live now' : esc(until(e.start))) + (e.status === 'Locked' ? ' · changes closed' : '') + '</div>' +
@@ -1049,12 +1056,12 @@ function ldEventsHtml() {
   if (!L.events.length) h += '<p class="small" style="margin:0">No events yet. Add the next KvK Prep or any other event.</p>';
   L.events.forEach(function (e) {
     var pill = e.status === 'Cancelled' ? 'bad' : e.status === 'Locked' ? 'warn' : 'ok', appt = e.mode === 'Appointment';
-    h += '<div class="asg"><div class="row"><strong>' + esc(e.type) + '</strong><span class="pill ' + pill + '">' + esc(e.status) + '</span></div>' +
+    h += '<div class="asg"><div class="row"><strong>' + esc(evName(e)) + '</strong><span class="pill ' + pill + '">' + esc(e.status) + '</span></div>' +
       '<div class="small">' + esc(audLabel(e)) + ' · ' + esc(utcStamp(e.start)) + (appt ? ' (prep week)' : ' · ' + Math.round((e.end - e.start) / 60000) + ' min') + '</div>' +
-      '<div class="small">Your time: ' + esc(fmtDate(e.start, S.tz) + ' ' + fmtTime(e.start, S.tz)) + '</div>' +
+      '<div class="small">Your time: ' + esc(fmtDate(e.start, S.tz) + ' ' + fmtTime(e.start, S.tz)) + (e.series ? ' · part of a repeat' : '') + '</div>' +
       (e.note ? '<div class="small" style="color:var(--soft)">' + esc(e.note) + '</div>' : '') +
       '<div class="tools"><button type="button" class="btn" data-act="evEdit" data-id="' + esc(e.id) + '">Edit</button>' +
-      (e.status === 'Cancelled' ? '<button type="button" class="btn" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="Active">Reopen</button>' : '<button type="button" class="btn dng" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="Cancelled">Cancel event</button>') +
+      (e.status === 'Cancelled' ? '<button type="button" class="btn" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="Active">Reopen</button>' : '<button type="button" class="btn dng" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="Cancelled">Cancel event</button>' + (e.series ? '<button type="button" class="btn dng" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="Cancelled" data-scope="later">Cancel this + later</button>' : '')) +
       (appt && e.status !== 'Cancelled' ? '<button type="button" class="btn ghost" data-act="evStatus" data-id="' + esc(e.id) + '" data-s="' + (e.status === 'Locked' ? 'Active' : 'Locked') + '">' + (e.status === 'Locked' ? 'Unlock changes' : 'Lock changes') + '</button>' : '') + '</div></div>';
   });
   return h;
@@ -1069,6 +1076,7 @@ function openEvModal(ev) {
   $('#evDate').value = d.toISOString().slice(0, 10);
   $('#evTime').value = ev ? p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) : '12:00';
   $('#evType').disabled = !!ev;
+  $('#evLab').value = ev ? ev.label : ''; $('#evEvery').value = 0; $('#evTimes').value = 1; $('#evScope').value = 'one';
   if (ev) {
     $('#evType').value = ev.type; $('#evAud').value = ev.audience; if (ev.alliance) $('#evAl').value = ev.alliance; if (ev.legion) $('#evLg').value = ev.legion;
     $('#evDur').value = Math.round((ev.end - ev.start) / 60000); $('#evNote2').value = ev.note;
@@ -1082,6 +1090,11 @@ function evSync() {
   $('#evAlBox').style.display = !appt && aud !== 'Kingdom' ? 'flex' : 'none';
   $('#evLgBox').style.display = !appt && aud === 'Legion' ? 'flex' : 'none';
   $('#evDurBox').style.display = appt ? 'none' : 'flex';
+  $('#evLabBox').style.display = appt ? 'none' : 'flex';
+  $('#evRepBox').style.display = !appt && !S.ldEdit ? 'block' : 'none';
+  $('#evScopeBox').style.display = !appt && S.ldEdit && S.ldEdit.series ? 'flex' : 'none';
+  var ev1 = parseInt($('#evEvery').value, 10) || 0, evN = parseInt($('#evTimes').value, 10) || 1, ms0 = Date.parse($('#evDate').value + 'T' + $('#evTime').value + ':00Z');
+  $('#evRepNote').textContent = ev1 > 0 && evN > 1 && isFinite(ms0) ? 'Creates ' + evN + ' separate events, the last on ' + fmtDate(ms0 + (evN - 1) * ev1 * 864e5, 'UTC') + ' (UTC). You can still change or cancel each one.' : 'Leave "Repeat every" at 0 for a single event.';
   if (appt) $('#evTime').value = '00:00';
   $('#evTime').disabled = appt;
   var cur = $('#evStat').value;
@@ -1090,15 +1103,15 @@ function evSync() {
   var ms = Date.parse($('#evDate').value + 'T' + $('#evTime').value + ':00Z');
   $('#evPrev').textContent = isFinite(ms) ? 'In your time: ' + fmtDate(ms, S.tz) + ' ' + fmtTime(ms, S.tz) + (appt ? '. KvK prep starts Monday 00:00 UTC and runs 130 hours, to Saturday 10:00 UTC.' : '') : 'Pick a date and time in UTC.';
 }
-['evType', 'evAud', 'evDate', 'evTime'].forEach(function (id) { $('#' + id).addEventListener('change', evSync); $('#' + id).addEventListener('input', evSync); });
+['evType', 'evAud', 'evDate', 'evTime', 'evEvery', 'evTimes'].forEach(function (id) { $('#' + id).addEventListener('change', evSync); $('#' + id).addEventListener('input', evSync); });
 $('#evSave').onclick = function () {
   var b = this, start = Date.parse($('#evDate').value + 'T' + $('#evTime').value + ':00Z');
   if (!isFinite(start)) { toast('Pick a date and time (UTC).', 'err'); return; }
-  var e = { id: S.ldEdit ? S.ldEdit.id : '', kingdom: S.lead.kingdom, type: $('#evType').value, audience: $('#evAud').value, alliance: $('#evAl').value, legion: $('#evLg').value, start: start, duration: $('#evDur').value, note: $('#evNote2').value, status: $('#evStat').value };
+  var e = { id: S.ldEdit ? S.ldEdit.id : '', kingdom: S.lead.kingdom, type: $('#evType').value, audience: $('#evAud').value, alliance: $('#evAl').value, legion: $('#evLg').value, start: start, duration: $('#evDur').value, note: $('#evNote2').value, status: $('#evStat').value, label: $('#evLab').value, repeatEvery: $('#evEvery').value, repeatCount: $('#evTimes').value, scope: $('#evScope').value };
   busy(b, true);
   call('api_ldr_eventSave', S.device, S.token, e).then(function (r) {
     busy(b, false); if (!r.ok) { ldFail(r); return; }
-    closeM('#mEv'); toast('Event saved.', 'ok'); loadLead(); loadEvents();
+    closeM('#mEv'); toast(r.count > 1 ? r.count + ' events saved.' : 'Event saved.', 'ok'); loadLead(); loadEvents();
   });
 };
 
@@ -1185,13 +1198,15 @@ function ldSettingsHtml() {
     '<div class="field"><label for="sName">Display name</label><input id="sName" maxlength="30" value="' + esc(k.name) + '"></div>' +
     '<div class="row2"><div class="field"><label for="sSrv">Discord server ID (for the bot)</label><input id="sSrv" class="mono" inputmode="numeric" value="' + esc(k.discordServer) + '"></div>' +
     '<div class="field"><label for="sCh">Default channel ID (for the bot)</label><input id="sCh" class="mono" inputmode="numeric" value="' + esc(k.channel) + '"></div></div>' +
+    '<div class="field"><label for="sStart">Server start date (the day your kingdom opened, UTC)</label><input id="sStart" type="date" value="' + esc(k.serverStart) + '"></div>' +
+    '<div class="small" style="margin:0">' + (k.serverDay ? 'Today is <strong style="color:var(--text)">server day ' + k.serverDay + '</strong>.' : 'Not set yet.') + ' <a href="https://kingshot.net/kingdom-age-tracker" target="_blank" rel="noopener" style="color:var(--accent2)">Find your kingdom on the Kingdom Age Tracker</a></div>' +
     '<div><button type="button" class="btn pri" data-act="kdSave">Save kingdom settings</button></div>' +
     '<h2 style="margin-top:8px">Alliance tags</h2><p class="small" style="margin:0">Rename a tag here and every roster entry and event follows. The old name keeps working as an alias.</p>';
   L.alliances.forEach(function (a, i) { h += alRow(a, i); });
   h += alRow({ tag: '', aliases: [], active: true }, 'new');
-  h += '<h2 style="margin-top:8px">Event types</h2><p class="small" style="margin:0">"Players sign up" types (KvK prep style) collect availability and slot assignments. "Group" types go to a kingdom, alliance or legion.</p>';
+  h += '<h2 style="margin-top:8px">Event types</h2><p class="small" style="margin:0">Switch on only the events your kingdom has (younger kingdoms do not have them all yet). The unlock days and hints are approximate community information: correct them if the game says otherwise. "Players sign up" types (KvK prep style) collect availability and slot assignments. "Group" types go to a kingdom, alliance or legion.</p>';
   L.types.forEach(function (t, i) { h += tyRow(t, i); });
-  h += tyRow({ name: '', mode: 'Group', active: true }, 'new');
+  h += tyRow({ name: '', mode: 'Group', active: true, hint: '', unlockDay: 0 }, 'new');
   return h;
 }
 function alRow(a, i) {
@@ -1201,9 +1216,14 @@ function alRow(a, i) {
     '<div><button type="button" class="btn" data-act="alSave" data-i="' + i + '">' + (i === 'new' ? 'Add alliance' : 'Save') + '</button></div></div>';
 }
 function tyRow(t, i) {
+  var sd = S.lead.settings.serverDay, st = '';
+  if (i !== 'new' && t.unlockDay) st = sd ? (sd >= t.unlockDay ? 'Server day ' + sd + ': may be available now' : 'Unlocks around day ' + t.unlockDay + ' (about ' + (t.unlockDay - sd) + ' days from now)') : 'Unlocks around day ' + t.unlockDay;
   return '<div class="asg" data-i="' + i + '"><div class="row2"><div class="field"><label>Name' + (i === 'new' ? ' (new)' : '') + '</label><input class="tyName" maxlength="30" value="' + esc(t.name) + '"></div>' +
     '<div class="field"><label>Kind</label>' + (i === 'new' ? '<select class="tyMode"><option value="Group">Group</option><option value="Appointment">Players sign up</option></select>' : '<div class="small" style="min-height:44px;display:flex;align-items:center">' + (t.mode === 'Appointment' ? 'Players sign up' : 'Group') + '</div>') + '</div></div>' +
-    '<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="tyAct"' + (t.active ? ' checked' : '') + '> Active</label>' +
+    '<div class="field"><label>Hint (approximate)</label><input class="tyHint" maxlength="200" value="' + esc(t.hint) + '"></div>' +
+    '<div class="row2"><div class="field"><label>Unlock day (approx., 0 = unknown)</label><input class="tyDay" type="number" min="0" max="999" value="' + (t.unlockDay || 0) + '"></div>' +
+    '<div class="small" style="align-self:end;min-height:44px;display:flex;align-items:center;color:var(--gold)">' + esc(st) + '</div></div>' +
+    '<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="tyAct"' + (t.active ? ' checked' : '') + '> Switched on for this kingdom</label>' +
     '<div><button type="button" class="btn" data-act="tySave" data-i="' + i + '">' + (i === 'new' ? 'Add type' : 'Save') + '</button></div></div>';
 }
 
@@ -1213,7 +1233,7 @@ $('#ldBody').addEventListener('click', function (e) {
   var act = b.getAttribute('data-act'), L = S.lead, card = b.closest('.asg'), i = b.getAttribute('data-i');
   if (act === 'evNew') return openEvModal(null);
   if (act === 'evEdit') return openEvModal(L.events.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]);
-  if (act === 'evStatus') return call('api_ldr_eventStatus', S.device, S.token, L.kingdom, b.getAttribute('data-id'), b.getAttribute('data-s')).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Updated.', 'ok'); loadLead(); loadEvents(); });
+  if (act === 'evStatus') return call('api_ldr_eventStatus', S.device, S.token, L.kingdom, b.getAttribute('data-id'), b.getAttribute('data-s'), b.getAttribute('data-scope') || 'one').then(function (r) { if (!r.ok) { ldFail(r); return; } toast(r.count > 1 ? r.count + ' events updated.' : 'Updated.', 'ok'); loadLead(); loadEvents(); });
   if (act === 'rsSave') return rosterSave(card);
   if (act === 'rsPromote') return rosterSave(card, 'Starter');
   if (act === 'rsDel') {
@@ -1223,14 +1243,14 @@ $('#ldBody').addEventListener('click', function (e) {
     });
   }
   if (act === 'slDay') { S.ldDay = +b.getAttribute('data-d'); S.ldSlots = null; return renderLead(); }
-  if (act === 'kdSave') return call('api_ldr_kingdomSave', S.device, S.token, L.kingdom, { name: $('#sName').value, discordServer: $('#sSrv').value, channel: $('#sCh').value }).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Saved.', 'ok'); loadLead(); refreshPublic(); });
+  if (act === 'kdSave') return call('api_ldr_kingdomSave', S.device, S.token, L.kingdom, { name: $('#sName').value, discordServer: $('#sSrv').value, channel: $('#sCh').value, serverStart: $('#sStart').value }).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Saved.', 'ok'); loadLead(); refreshPublic(); });
   if (act === 'alSave') {
     var old = i === 'new' ? '' : L.alliances[+i].tag;
     return call('api_ldr_allianceSave', S.device, S.token, L.kingdom, { oldTag: old, tag: $('.alTag', card).value, aliases: $('.alAli', card).value, active: $('.alAct', card).checked }).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Saved.', 'ok'); loadLead(); refreshPublic(); loadEvents(); });
   }
   if (act === 'tySave') {
     var oldN = i === 'new' ? '' : L.types[+i].name;
-    return call('api_ldr_typeSave', S.device, S.token, L.kingdom, { oldName: oldN, name: $('.tyName', card).value, mode: i === 'new' ? $('.tyMode', card).value : '', active: $('.tyAct', card).checked }).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Saved.', 'ok'); loadLead(); loadEvents(); });
+    return call('api_ldr_typeSave', S.device, S.token, L.kingdom, { oldName: oldN, name: $('.tyName', card).value, mode: i === 'new' ? $('.tyMode', card).value : '', hint: $('.tyHint', card).value, unlockDay: $('.tyDay', card).value, active: $('.tyAct', card).checked }).then(function (r) { if (!r.ok) { ldFail(r); return; } toast('Saved.', 'ok'); loadLead(); loadEvents(); });
   }
 });
 $('#ldBody').addEventListener('change', function (e) {
@@ -1251,14 +1271,14 @@ $('#ldBody').addEventListener('input', function (e) { if (e.target.id === 'rsQ')
  * ===================================================================== */
 function init2() { renderFull(); renderEvents(); runConvert(); }
 function boot() {
-  var d = store('watch_dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store('watch_dev', d); } S.device = d;
-  var ov = store('watch_tzov'); if (ov && tzOk(ov)) { S.tz = ov; S.tzSrc = 'chosen'; } else { S.tz = detectTz(); S.tzSrc = 'auto'; }
+  var d = store('herald_dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store('herald_dev', d); } S.device = d;
+  var ov = store('herald_tzov'); if (ov && tzOk(ov)) { S.tz = ov; S.tzSrc = 'chosen'; } else { S.tz = detectTz(); S.tzSrc = 'auto'; }
   fillConvDays(); renderZoneLine(); tickClocks(); runConvert();
   setInterval(tickClocks, 1000);
   call('api_init', S.device).then(function (r) {
     if (!r.ok) { $('#statusPill').textContent = 'Offline preview'; toast(r.error, 'err'); return; }
     S.version = r.version; S.release = r.release; $('#ver').textContent = r.version + ' · ' + r.release; S.kingdoms = r.kingdoms; S.loaded = true;
-    var sk = store('watch_kd'); S.kingdom = r.kingdoms.some(function (k) { return k.id === sk; }) ? sk : (r.kingdoms[0] ? r.kingdoms[0].id : '');
+    var sk = store('herald_kd'); S.kingdom = r.kingdoms.some(function (k) { return k.id === sk; }) ? sk : (r.kingdoms[0] ? r.kingdoms[0].id : '');
     renderRegOptions(); renderFull();
     if (S.kingdom) loadEvents(); else { $('#statusPill').textContent = 'No kingdom is set up yet'; }
   });

@@ -2,7 +2,7 @@
  * ============================================================================
  *  📯 HERALD: Hub for Event Reminders, Alliance Legions & Duties 📯
  *  (formerly W.A.T.C.H.; the short name is HERALD)
- *  Code.gs  ·  v.1.0.2 "Lookout"
+ *  Code.gs  ·  v.1.1.0 "Lookout"
  *  Made By Project Sheet/Fr3aks, KS ID Number: 58403730
  * ============================================================================
  *  WHAT THIS FILE IS
@@ -12,7 +12,19 @@
  *    does that later (Phases 2-3) by reading the read-only feed this file
  *    publishes.
  *
- *  WHAT IS NEW IN v.1.0.0
+ *  WHAT IS NEW IN v.1.1.0
+ *    - EVENT CATALOG: every kingdom gets the full list of Kingshot events, but
+ *      only the ones a leader switches ON can be used (young servers do not have
+ *      Flamedragon Tyrant yet). Each type carries an editable hint and an
+ *      approximate "unlock day". These are guides, never rules.
+ *    - SERVER START DATE per kingdom (typed by a leader) so the panel can show
+ *      "server day N" next to each event type's unlock day.
+ *    - REPEATS: a leader can create "every N days, X times" in one go. They are
+ *      ordinary events that share a series id, so each one can still be changed
+ *      or cancelled alone (alliances move dates all the time).
+ *    - LABEL on an event (e.g. "Trap 3 (shell)") to tell apart Bear Hunt traps.
+ *
+ *  WHAT WAS NEW IN v.1.0.0
  *    - Everything hangs off a KINGDOM, so other kingdoms can be added later.
  *    - Events are entered by hand by leaders in the web "Leader Panel", so the
  *      Sheet itself never has to be shared with anyone.
@@ -38,12 +50,12 @@
  *      button in the page is never the protection.
  *
  *  FIRST-TIME SETUP: see ReadMe.md. In short: paste this file and Index.html,
- *  run setupWatch once (it also names the Sheet), make the owner account from the Sheet menu, then
+ *  run setupHerald once (it also names the Sheet), make the owner account from the Sheet menu, then
  *  Deploy > New deployment > Web app > Execute as: Me > Access: Anyone.
  * ============================================================================
  */
 
-var VERSION = 'v.1.0.2';
+var VERSION = 'v.1.1.0';
 var RELEASE = 'Lookout';
 
 /* ----------------------------------------------------------------------------
@@ -101,7 +113,7 @@ function doGet(e) {
 /** Adds the owner menu to the Sheet. Players and leaders never see it. */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Portal Settings')
-    .addItem('1. First-time setup (run once)', 'setupWatch')
+    .addItem('1. First-time setup (run once)', 'setupHerald')
     .addItem('Name this Sheet “HERALD”', 'applyHeraldName')
     .addItem('2. Create the owner account…', 'menuCreateOwner')
     .addSeparator()
@@ -227,10 +239,10 @@ function run_(device, writes, fn) {
  * kingdom number, date or time into a number or a date by itself.
  * -------------------------------------------------------------------------- */
 var T = {
-  KINGDOMS: { name: 'Kingdoms',     h: ['Kingdom', 'Name', 'Active', 'Discord server ID', 'Default channel ID'], text: [1, 4, 5] },
+  KINGDOMS: { name: 'Kingdoms',     h: ['Kingdom', 'Name', 'Active', 'Discord server ID', 'Default channel ID', 'Server start (UTC date)'], text: [1, 4, 5, 6] },
   ALLIANCES:{ name: 'Alliances',    h: ['Kingdom', 'Tag', 'Aliases', 'Active'], text: [1] },
-  TYPES:    { name: 'EventTypes',   h: ['Kingdom', 'Event type', 'Mode', 'Active'], text: [1] },
-  EVENTS:   { name: 'Events',       h: ['Event ID', 'Kingdom', 'Type', 'Mode', 'Audience', 'Alliance', 'Legion', 'Start (UTC)', 'End (UTC)', 'Status', 'Note', 'Updated (UTC)'], text: [1, 2, 7, 8, 9, 12] },
+  TYPES:    { name: 'EventTypes',   h: ['Kingdom', 'Event type', 'Mode', 'Active', 'Unlock hint', 'Unlock day (approx.)'], text: [1] },
+  EVENTS:   { name: 'Events',       h: ['Event ID', 'Kingdom', 'Type', 'Mode', 'Audience', 'Alliance', 'Legion', 'Start (UTC)', 'End (UTC)', 'Status', 'Note', 'Updated (UTC)', 'Label', 'Series ID'], text: [1, 2, 7, 8, 9, 12, 13, 14] },
   ROSTER:   { name: 'Roster',       h: ['KS ID', 'Kingdom', 'Alliance', 'Legion', 'Role', 'Delivery channel', 'Updated (UTC)'], text: [1, 2, 4, 7] },
   PLAYERS:  { name: 'Players',      h: ['KS ID', 'Name', 'Kingdom', 'Time zone', 'Created (UTC)', 'Last sign-in (UTC)', 'Reset email'], text: [1, 3, 5, 6] },
   ADMINS:   { name: 'Admins',       h: ['KS ID', 'Kingdom (or *)', 'Note'], text: [1, 2] },
@@ -240,9 +252,23 @@ var T = {
   ACT:      { name: 'Activity',     h: ['Time (UTC)', 'KS ID', 'Action', 'Detail'], text: [] }
 };
 
+/* WHY: when a new version adds a column to a tab that already exists in your
+ * Sheet, the header is added to the right of the old ones (old columns never
+ * move, so no data is touched). Checked once per run, per tab. */
+var HDR_OK_ = {};
 function sh_(key) {
   var t = T[key], ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(t.name);
+  if (sh && !HDR_OK_[key]) {
+    HDR_OK_[key] = true;
+    var have = sh.getLastColumn();
+    if (have > 0 && have < t.h.length) {
+      if (sh.getMaxColumns() < t.h.length) sh.insertColumnsAfter(sh.getMaxColumns(), t.h.length - sh.getMaxColumns());
+      sh.getRange(1, have + 1, 1, t.h.length - have).setValues([t.h.slice(have)]).setFontWeight('bold');
+      t.text.forEach(function (col) { if (col > have) sh.getRange(1, col, sh.getMaxRows(), 1).setNumberFormat('@'); });
+    }
+  }
   if (!sh) {
+    HDR_OK_[key] = true;
     sh = ss.insertSheet(t.name);
     sh.getRange(1, 1, 1, t.h.length).setValues([t.h]).setFontWeight('bold');
     sh.setFrozenRows(1);
@@ -289,6 +315,11 @@ function bumpVer_() {
 /* ----------------------------------------------------------------------------
  * KINGDOMS, ALLIANCES, EVENT TYPES
  * -------------------------------------------------------------------------- */
+/** "Server day 1" is the day the kingdom opened. Returns 0 when no start date is set. */
+function serverDay_(start, now) {
+  var ms = Date.parse(String(start || '') + 'T00:00:00Z');
+  return isFinite(ms) && ms <= now ? Math.floor((now - ms) / 864e5) + 1 : 0;
+}
 function kingdomRow_(kd) {
   var r = rows_('KINGDOMS');
   for (var i = 0; i < r.length; i++) if (String(r[i][0]) === String(kd)) return r[i];
@@ -312,18 +343,63 @@ function resolveAlliance_(kd, text) {
 }
 function typesList_(kd, activeOnly) {
   return rows_('TYPES').filter(function (r) { return String(r[0]) === String(kd) && (!activeOnly || yes_(r[3])); })
-    .map(function (r) { return { name: String(r[1]), mode: String(r[2]), active: yes_(r[3]), _row: r._row }; });
+    .map(function (r) {
+      var d = parseInt(r[5], 10);
+      return { name: String(r[1]), mode: String(r[2]), active: yes_(r[3]), hint: String(r[4] || ''), unlockDay: isFinite(d) ? d : 0, _row: r._row };
+    });
 }
 function typeOf_(kd, name) {
   var l = typesList_(kd, false);
   for (var i = 0; i < l.length; i++) if (l[i].name === String(name)) return l[i];
   return null;
 }
-var DEFAULT_TYPES = [['KvK Prep', 'Appointment'], ['Sword Land Summit', 'Group'], ['Land', 'Group'], ['Tri-Alliance', 'Group']];
-function seedKingdom_(kd, name, tags) {
+/* THE EVENT CATALOG
+ * [name, mode, approximate server day it unlocks (0 = unknown), hint, on by default]
+ * These are GUIDES copied from player-community sources and the game calendar,
+ * NOT verified rules and not the same for every kingdom (some events roll out
+ * to groups of kingdoms). Leaders can edit the hint and the day in the panel, so
+ * a wrong number here is a one-minute fix, not a code change. */
+var CATALOG = [
+  ['KvK Prep',              'Appointment', 70,  'Every 4 weeks. Opens around server day 70 (Age of Truegold). Players give availability and a leader assigns slots.', true],
+  ['Swordland Summit League','Group',      280, 'About every 6 weeks. Opens around server day 280 (Generation 5 heroes).', false],
+  ['Swordland Showdown',    'Group',       0,   'The smaller Swordland event.', false],
+  ['Tri-Alliance Clash',    'Group',       0,   '', false],
+  ['Bear Hunt',             'Group',       2,   'From server day 2, about every other day. Use the label for each trap, e.g. Trap 1, Trap 2, Trap 3 (shell).', false],
+  ['Sanctuary Battles',     'Group',       4,   'Registration from around day 4, first battle around day 7.', false],
+  ['Castle Battle',         'Group',       54,  'Saturdays 12:00-17:00 UTC. First one around day 54.', false],
+  ['Alliance Brawl',        'Group',       0,   'Starts 2 days after the KvK battle, for kingdoms that took part.', false],
+  ['Viking Vengeance',      'Group',       170, 'Higher difficulties (12-20) unlock around day 170.', false],
+  ['Kingdom Transfer',      'Group',       150, 'Opens on announced Sundays for a week. Needs Truegold 5 (around day 150).', false],
+  ['Flamedragon Tyrant',    'Group',       315, 'Older kingdoms only: around day 315-360 (Generation 6 heroes). Released to groups of kingdoms in seasons.', false],
+  ['Strongest Governor',    'Group',       0,   '', false],
+  ['Hero Rally',            'Group',       0,   '', false]
+];
+/* Names used by v.1.0.x, renamed to the in-game names. Events follow the rename. */
+var TYPE_RENAMES = [['Sword Land Summit', 'Swordland Summit League'], ['Land', 'Swordland Showdown'], ['Tri-Alliance', 'Tri-Alliance Clash']];
+
+/** Brings one kingdom's EventTypes up to date. Safe to run again and again:
+ *  it renames old names, adds missing types (switched OFF unless listed in onNames
+ *  or on by default), and fills blank hints. It never switches anything on or off
+ *  that already exists, and never overwrites a hint a leader typed. */
+function syncCatalog_(kd, onNames) {
+  kd = String(kd); onNames = onNames || [];
+  TYPE_RENAMES.forEach(function (p) {
+    var cur = typeOf_(kd, p[0]);
+    if (cur && !typeOf_(kd, p[1])) {
+      rows_('EVENTS').forEach(function (r) { if (String(r[1]) === kd && String(r[2]) === cur.name) sh_('EVENTS').getRange(r._row, 3).setValue(p[1]); });
+      put_('TYPES', cur._row, [kd, p[1], cur.mode, cur.active ? 'Yes' : 'No', cur.hint, cur.unlockDay || '']);
+    }
+  });
+  CATALOG.forEach(function (c) {
+    var cur = typeOf_(kd, c[0]);
+    if (!cur) add_('TYPES', [kd, c[0], c[1], (c[4] || onNames.indexOf(c[0]) > -1) ? 'Yes' : 'No', c[3], c[2] || '']);
+    else if ((!cur.hint && c[3]) || (!cur.unlockDay && c[2])) put_('TYPES', cur._row, [kd, cur.name, cur.mode, cur.active ? 'Yes' : 'No', cur.hint || c[3], cur.unlockDay || c[2] || '']);
+  });
+}
+function seedKingdom_(kd, name, tags, onNames) {
   if (kingdomRow_(kd)) return false;
-  add_('KINGDOMS', [String(kd), name || ('Kingdom ' + kd), 'Yes', '', '']);
-  DEFAULT_TYPES.forEach(function (t) { add_('TYPES', [String(kd), t[0], t[1], 'Yes']); });
+  add_('KINGDOMS', [String(kd), name || ('Kingdom ' + kd), 'Yes', '', '', '']);
+  syncCatalog_(kd, onNames);
   (tags || []).forEach(function (tg) { add_('ALLIANCES', [String(kd), tg, '', 'Yes']); });
   bumpVer_();
   return true;
@@ -335,7 +411,7 @@ function seedKingdom_(kd, name, tags) {
 function evObj_(r) {
   return { id: String(r[0]), kingdom: String(r[1]), type: String(r[2]), mode: String(r[3]), audience: String(r[4]),
     alliance: String(r[5] || ''), legion: String(r[6] || ''), start: Date.parse(r[7]), end: Date.parse(r[8]),
-    status: String(r[9] || 'Active'), note: String(r[10] || ''), _row: r._row };
+    status: String(r[9] || 'Active'), note: String(r[10] || ''), label: String(r[12] || ''), series: String(r[13] || ''), _row: r._row };
 }
 function eventsOf_(kd) {
   return rows_('EVENTS').filter(function (r) { return String(r[1]) === String(kd); }).map(evObj_)
@@ -351,6 +427,11 @@ function nextEventId_() {
   var p = props_(), n = Number(p.getProperty('EVSEQ') || 0) + 1;
   p.setProperty('EVSEQ', String(n));
   return 'E' + ('0000' + n).slice(-5);
+}
+function nextSeriesId_() {
+  var p = props_(), n = Number(p.getProperty('SERSEQ') || 0) + 1;
+  p.setProperty('SERSEQ', String(n));
+  return 'S' + ('0000' + n).slice(-5);
 }
 /** KvK-prep style events in the shape the page's availability view uses. */
 function apptList_(kd, now) {
@@ -479,7 +560,7 @@ function api_events(device, token, kingdom) {
     var evs = eventsOf_(kd).filter(function (e) { return e.status !== 'Cancelled' && e.end >= now - 2 * 864e5; })
       .map(function (e) {
         return { id: e.id, type: e.type, mode: e.mode, audience: e.audience, alliance: e.alliance, legion: e.legion,
-          start: e.start, end: e.end, status: e.status, note: e.note, mine: id ? eventMine_(e, ro) : false };
+          start: e.start, end: e.end, status: e.status, note: e.note, label: e.label, series: e.series, mine: id ? eventMine_(e, ro) : false };
       });
     return { ok: true, kingdom: kd, signedIn: !!id, events: evs, cycles: apptList_(kd, now) };
   });
@@ -643,23 +724,32 @@ function api_ldr_overview(device, token, kingdom) {
     });
     var events = eventsOf_(kd).filter(function (e) { return e.end >= now - 30 * 864e5; }).map(function (e) { delete e._row; return e; });
     return { ok: true, you: id, kingdoms: list, kingdom: kd,
-      settings: { name: String(k[1]), active: yes_(k[2]), discordServer: String(k[3]), channel: String(k[4]) },
+      settings: { name: String(k[1]), active: yes_(k[2]), discordServer: String(k[3]), channel: String(k[4]), serverStart: String(k[5] || ''), serverDay: serverDay_(k[5], now) },
       alliances: allianceList_(kd, false).map(function (a) { delete a._row; return a; }),
       types: typesList_(kd, false).map(function (t) { delete t._row; return t; }),
       events: events, roster: roster, titles: DAY_TITLES };
   });
 }
 
-/** Create or edit an event. e = {id?, kingdom, type, audience, alliance, legion, start(ms UTC), duration(min), note, status} */
+function evRow_(id, kd, ty, aud, al, lg, start, end, status, note, label, series) {
+  return [id, kd, ty.name, ty.mode, aud, al, lg, isoOf_(start), isoOf_(end), status, note, nowIso_(), label, series];
+}
+/** Create or edit an event.
+ *  e = {id?, kingdom, type, audience, alliance, legion, start(ms UTC), duration(min), note, label, status,
+ *       repeatEvery (days) + repeatCount (total events)  -> only when creating a Group event,
+ *       scope: 'one' | 'later'  -> only when editing an event that belongs to a repeat series}
+ *  WHY repeats are plain events: alliances move dates and times all the time, so
+ *  every occurrence must stay editable and cancellable on its own. */
 function api_ldr_eventSave(device, token, e) {
   return run_(device, true, function () {
     e = e || {};
     var kd = String(e.kingdom || ''), id = requireLeader_(token, kd);
-    var ty = typeOf_(kd, e.type);
-    if (!ty || !ty.active) fail_('Pick an event type.');
+    var ty = typeOf_(kd, e.type), old = null;
+    if (e.id) { old = eventById_(e.id); if (!old || old.kingdom !== kd) fail_('That event was not found.'); }
+    if (!ty || (!ty.active && !(old && old.type === ty.name))) fail_('Pick an event type.');
     var start = Number(e.start);
     if (!isFinite(start) || start < Date.UTC(2020, 0, 1)) fail_('Pick a start date and time (UTC).');
-    var aud = String(e.audience || 'Kingdom'), al = '', lg = '', end, status = String(e.status || 'Active');
+    var aud = String(e.audience || 'Kingdom'), al = '', lg = '', end, dur = 0, status = String(e.status || 'Active');
     if (ty.mode === 'Appointment') {
       aud = 'Kingdom';
       if (start % 864e5 !== 0) fail_('A KvK prep event must start at 00:00 UTC on its first day (a Monday).');
@@ -669,36 +759,60 @@ function api_ldr_eventSave(device, token, e) {
       if (['Kingdom', 'Alliance', 'Legion'].indexOf(aud) < 0) fail_('Pick who the event is for.');
       if (aud !== 'Kingdom') { al = resolveAlliance_(kd, e.alliance); if (!al) fail_('Pick an alliance.'); }
       if (aud === 'Legion') { lg = String(e.legion); if (lg !== '1' && lg !== '2') fail_('Pick legion 1 or 2.'); }
-      var dur = Math.max(5, Math.min(4320, parseInt(e.duration, 10) || 60));
+      dur = Math.max(5, Math.min(4320, parseInt(e.duration, 10) || 60));
       end = start + dur * 60000;
       if (['Active', 'Cancelled'].indexOf(status) < 0) status = 'Active';
     }
-    var note = String(e.note || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
-    var row;
-    if (e.id) {
-      var old = eventById_(e.id);
-      if (!old || old.kingdom !== kd) fail_('That event was not found.');
-      row = [old.id, kd, ty.name, ty.mode, aud, al, lg, isoOf_(start), isoOf_(end), status, note, nowIso_()];
-      put_('EVENTS', old._row, row);
-    } else {
-      row = [nextEventId_(), kd, ty.name, ty.mode, aud, al, lg, isoOf_(start), isoOf_(end), status, note, nowIso_()];
-      add_('EVENTS', row);
+    var clean = function (s, n) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); };
+    var note = clean(e.note, 200), label = ty.mode === 'Appointment' ? '' : clean(e.label, 24);
+    if (old) {
+      var ids = [old.id];
+      if (String(e.scope) === 'later' && old.series && ty.mode === 'Group') {
+        // "this and all later": same changes, and every later one moves by the same amount of time
+        var delta = start - old.start;
+        eventsOf_(kd).forEach(function (o) {
+          if (o.series === old.series && o.id !== old.id && o.start > old.start) {
+            var s2 = o.start + delta;
+            put_('EVENTS', o._row, evRow_(o.id, kd, ty, aud, al, lg, s2, s2 + dur * 60000, o.status, note, label, o.series));
+            ids.push(o.id);
+          }
+        });
+      }
+      put_('EVENTS', old._row, evRow_(old.id, kd, ty, aud, al, lg, start, end, status, note, label, old.series));
+      bumpVer_(); log_('EVENT_SAVE', id, old.id + ' ' + ty.name + ' ' + isoOf_(start) + (ids.length > 1 ? ' +' + (ids.length - 1) + ' later' : ''));
+      return { ok: true, id: old.id, count: ids.length };
     }
-    bumpVer_(); log_('EVENT_SAVE', id, row[0] + ' ' + ty.name + ' ' + isoOf_(start));
-    return { ok: true, id: row[0] };
+    var every = parseInt(e.repeatEvery, 10) || 0, times = parseInt(e.repeatCount, 10) || 1, series = '';
+    if (every > 0 && times > 1) {
+      if (ty.mode !== 'Group') fail_('Only group events can repeat.');
+      if (every > 60) fail_('Repeat every 1 to 60 days.');
+      if (times > 30) fail_('Create at most 30 events at once.');
+      series = nextSeriesId_();
+    } else { times = 1; every = 0; }
+    var first = '';
+    for (var i = 0; i < times; i++) {
+      var s = start + i * every * 864e5, row = evRow_(nextEventId_(), kd, ty, aud, al, lg, s, s + (end - start), status, note, label, series);
+      add_('EVENTS', row); if (!first) first = row[0];
+    }
+    bumpVer_(); log_('EVENT_SAVE', id, first + ' ' + ty.name + ' ' + isoOf_(start) + (times > 1 ? ' x' + times + ' every ' + every + 'd' : ''));
+    return { ok: true, id: first, count: times };
   });
 }
 
-function api_ldr_eventStatus(device, token, kingdom, eventId, status) {
+function api_ldr_eventStatus(device, token, kingdom, eventId, status, scope) {
   return run_(device, true, function () {
     var id = requireLeader_(token, kingdom), ev = eventById_(eventId);
     if (!ev || ev.kingdom !== String(kingdom)) fail_('That event was not found.');
     if (['Active', 'Locked', 'Cancelled'].indexOf(status) < 0) fail_('Unknown status.');
     if (status === 'Locked' && ev.mode !== 'Appointment') fail_('Only KvK prep events can be locked.');
-    sh_('EVENTS').getRange(ev._row, 10).setValue(status);
-    sh_('EVENTS').getRange(ev._row, 12).setValue(nowIso_());
-    bumpVer_(); log_('EVENT_STATUS', id, eventId + ' ' + status);
-    return { ok: true };
+    var hit = [ev];
+    if (String(scope) === 'later' && ev.series) eventsOf_(kingdom).forEach(function (o) { if (o.series === ev.series && o.id !== ev.id && o.start > ev.start) hit.push(o); });
+    hit.forEach(function (o) {
+      sh_('EVENTS').getRange(o._row, 10).setValue(status);
+      sh_('EVENTS').getRange(o._row, 12).setValue(nowIso_());
+    });
+    bumpVer_(); log_('EVENT_STATUS', id, eventId + ' ' + status + (hit.length > 1 ? ' +' + (hit.length - 1) + ' later' : ''));
+    return { ok: true, count: hit.length };
   });
 }
 
@@ -819,25 +933,30 @@ function api_ldr_typeSave(device, token, kingdom, t) {
     list.forEach(function (x) { if (t.oldName && x.name === String(t.oldName)) cur = x; });
     list.forEach(function (x) { if (x.name.toLowerCase() === name.toLowerCase() && (!cur || x._row !== cur._row)) fail_('That event type already exists.'); });
     var active = t.active === false || String(t.active).toLowerCase() === 'no' ? 'No' : 'Yes';
+    var hint = String(t.hint || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+    var uday = Math.max(0, Math.min(999, parseInt(t.unlockDay, 10) || 0)) || '';
     if (cur) {
       if (cur.name !== name) rows_('EVENTS').forEach(function (r) { if (String(r[1]) === kd && String(r[2]) === cur.name) sh_('EVENTS').getRange(r._row, 3).setValue(name); });
-      put_('TYPES', cur._row, [kd, name, cur.mode, active]);
+      put_('TYPES', cur._row, [kd, name, cur.mode, active, hint, uday]);
     } else {
       var mode = t.mode === 'Appointment' ? 'Appointment' : 'Group';
-      add_('TYPES', [kd, name, mode, active]);
+      add_('TYPES', [kd, name, mode, active, hint, uday]);
     }
     bumpVer_(); log_('TYPE_SAVE', id, kd + ' ' + name);
     return { ok: true };
   });
 }
-/** s = {name, discordServer, channel}. Discord IDs are digits only (or blank). */
+/** s = {name, discordServer, channel, serverStart}. Discord IDs are digits only (or blank). */
 function api_ldr_kingdomSave(device, token, kingdom, s) {
   return run_(device, true, function () {
     var id = requireLeader_(token, kingdom), k = kingdomRow_(kingdom); s = s || {};
     var name = String(s.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 30) || ('Kingdom ' + kingdom);
     var srv = String(s.discordServer || '').trim(), ch = String(s.channel || '').trim();
     if ((srv && !/^\d{15,22}$/.test(srv)) || (ch && !/^\d{15,22}$/.test(ch))) fail_('Discord IDs are long numbers (15–22 digits).');
-    put_('KINGDOMS', k._row, [String(kingdom), name, k[2], srv, ch]);
+    var st = String(s.serverStart || '').trim();
+    if (st && (!/^\d{4}-\d{2}-\d{2}$/.test(st) || !isFinite(Date.parse(st + 'T00:00:00Z')) || Date.parse(st + 'T00:00:00Z') > Date.now() + 864e5 || Date.parse(st + 'T00:00:00Z') < Date.UTC(2024, 0, 1)))
+      fail_('Server start must be a real date (YYYY-MM-DD), not in the future.');
+    put_('KINGDOMS', k._row, [String(kingdom), name, k[2], srv, ch, st]);
     bumpVer_(); log_('KINGDOM_SAVE', id, String(kingdom));
     return { ok: true };
   });
@@ -858,12 +977,12 @@ function feed_(e) {
   var ks = rows_('KINGDOMS').filter(function (r) { return yes_(r[2]) && (!q.kingdom || String(r[0]) === String(q.kingdom)); }).map(function (r) {
     var kd = String(r[0]);
     return {
-      id: kd, name: String(r[1]), discordServerId: String(r[3]), defaultChannelId: String(r[4]),
+      id: kd, name: String(r[1]), discordServerId: String(r[3]), defaultChannelId: String(r[4]), serverStart: String(r[5] || ''),
       alliances: allianceList_(kd, false).map(function (a) { return { tag: a.tag, aliases: a.aliases, active: a.active }; }),
-      eventTypes: typesList_(kd, false).map(function (t) { return { name: t.name, mode: t.mode, active: t.active }; }),
+      eventTypes: typesList_(kd, false).map(function (t) { return { name: t.name, mode: t.mode, active: t.active, unlockDay: t.unlockDay }; }),
       events: eventsOf_(kd).filter(function (ev) { return ev.end >= now - 864e5; }).map(function (ev) {
         return { id: ev.id, type: ev.type, mode: ev.mode, audience: ev.audience, alliance: ev.alliance, legion: ev.legion,
-          startUtc: isoOf_(ev.start), endUtc: isoOf_(ev.end), status: ev.status, note: ev.note };
+          startUtc: isoOf_(ev.start), endUtc: isoOf_(ev.end), status: ev.status, note: ev.note, label: ev.label, seriesId: ev.series };
       })
     };
   });
@@ -1026,13 +1145,16 @@ function yesNo_(title, msg) {
 }
 
 /** Run once. Creates every tab and adds kingdom 321 with its four alliances and the default event types. */
-function setupWatch() {
+function setupHerald() {
   applyHeraldName();                                      // names the Sheet file (safe to repeat)
   Object.keys(T).forEach(function (k) { sh_(k); });
-  var made = seedKingdom_('321', 'Kingdom 321', ['APT', 'NXT', 'WPX', 'GOD']);
+  // Kingdom 321 starts with the Swordland and Tri-Alliance events ON (they existed before the catalog).
+  var made = seedKingdom_('321', 'Kingdom 321', ['APT', 'NXT', 'WPX', 'GOD'], ['Swordland Summit League', 'Swordland Showdown', 'Tri-Alliance Clash']);
+  rows_('KINGDOMS').forEach(function (r) { syncCatalog_(r[0]); });   // upgrade step: renames old types, adds the catalog (switched OFF), never touches what is already on or off
+  bumpVer_();
   pepper_();                                              // creates the hashing secret now so it exists before the first sign-in
-  log_('SETUP', '', made ? 'seeded 321' : 'tabs checked');
-  say_('Setup done', 'All tabs exist.' + (made ? '\nKingdom 321 was added with APT, NXT, WPX, GOD.' : '\nKingdom 321 already existed, so nothing was changed.') + '\n\nNext: Portal Settings → 2. Create the owner account…');
+  log_('SETUP', '', made ? 'seeded 321' : 'tabs and event catalog checked');
+  say_('Setup done', 'All tabs exist and the event catalog is up to date.' + (made ? '\nKingdom 321 was added with APT, NXT, WPX, GOD.' : '\nKingdom 321 already existed. Its data was kept.') + '\n\nNext: Portal Settings → 2. Create the owner account… (skip if you already did).');
 }
 
 /**
@@ -1073,7 +1195,7 @@ function menuAddKingdom() {
   var list = tags.split(',').map(cleanTag_).filter(function (x, i, a) { return x.length >= 2 && a.indexOf(x) === i; });
   seedKingdom_(kd, 'Kingdom ' + kd, list);
   log_('KINGDOM_ADDED', '', kd);
-  say_('Added', 'Kingdom ' + kd + ' is ready with the default event types' + (list.length ? ' and tags ' + list.join(', ') : '') + '.\nNext: "Add a leader…" so someone from that kingdom can run it.');
+  say_('Added', 'Kingdom ' + kd + ' is ready with the event catalog (only KvK Prep is on; its leaders switch on the rest)' + (list.length ? ' and tags ' + list.join(', ') : '') + '.\nNext: "Add a leader…" so someone from that kingdom can run it.');
 }
 
 function menuAddLeader() {

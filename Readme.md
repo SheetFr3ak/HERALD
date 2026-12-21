@@ -1,11 +1,11 @@
 <!--
-  HERALD — ReadMe.md (owner guide) · v.1.0.2 "Lookout"
+  HERALD — ReadMe.md (owner guide) · v.1.1.0 "Lookout"
   Made By Project Sheet/Fr3aks, KS ID Number: 58403730
   Audience: the Sheet owner. Players read Guide.md instead.
 -->
 
 # 📯 HERALD: Hub for Event Reminders, Alliance Legions & Duties 📯
-**Owner guide · v.1.0.2 "Lookout"**
+**Owner guide · v.1.1.0 "Lookout"**
 
 HERALD is a schedule for every kind of Kingshot event across many kingdoms. Leaders type events and place players using a **web panel**, so nobody but you (and people you trust with Sheet access) ever needs to open the Sheet. A separate Discord bot (a later release) reads a read-only feed to send reminders.
 
@@ -24,17 +24,18 @@ HERALD is a schedule for every kind of Kingshot event across many kingdoms. Lead
 3. Replace all of `Code.gs` with the supplied file.
 4. **+ → HTML**, name it `Index`, paste `Index.html`. Save.
 5. Run the function `onOpen` once and accept the permission prompts. Reload the Sheet.
-6. Run the function `setupWatch` once. It creates the tabs, adds kingdom 321 with alliances APT, NXT, WPX, GOD, and creates the secret pepper.
+6. Run the function `setupHerald` once. It creates the tabs, adds kingdom 321 with alliances APT, NXT, WPX, GOD, and creates the secret pepper.
 7. In the Sheet use **Portal Settings → 2. Create the owner account…**. Enter your KS ID (58403730), name, and kingdom. **Write down the temporary code it shows.**
 8. **Deploy → New deployment → Web app**: Execute as **Me**, access **Anyone**. Copy the URL for players.
 9. Open the URL, sign in with your KS ID and the temporary code, then change the code under **Email & edit code**.
 
 ### Updating later
 Paste the new files, then **Deploy → Manage deployments → pencil → New version → Deploy**. Saving alone does not update the live page.
+When a release says so (v.1.1.0 does), also run `setupHerald` once. It is the upgrade step: safe to repeat, it adds new tab columns and catalog entries and never erases data.
 
 ## 3. Functions: run and don't run
 
-**Run from the editor:** `onOpen` (once, to authorize) and `setupWatch` (once).
+**Run from the editor:** `onOpen` (once, to authorize) and `setupHerald` (once).
 **Run from the Sheet menu "Portal Settings":** every `menu…` item. They need the Sheet's pop-ups, so running them from the editor fails.
 **Never run from the editor:** any `api_…` function (the page calls them), and any function ending in `_`.
 
@@ -42,7 +43,7 @@ Paste the new files, then **Deploy → Manage deployments → pencil → New ver
 
 | Item | Use it to |
 |---|---|
-| 1. First-time setup | Same as `setupWatch` (safe to repeat, does not erase data) |
+| 1. First-time setup | Same as `setupHerald` (safe to repeat, does not erase data) |
 | 2. Create the owner account… | Make your owner login with a temporary code |
 | Add a kingdom… | Add another kingdom (gets the default event types) |
 | Add a leader… / Remove a leader… | Give or take leader rights for one kingdom. The person must already be registered |
@@ -50,6 +51,14 @@ Paste the new files, then **Deploy → Manage deployments → pencil → New ver
 | Bot feed link & key… | Show the feed URL and its key for the bot's owner |
 | Rebuild Coverage tab | Refresh Coverage manually |
 | Protection status & email quota | Players, circuit breaker, emails left today |
+
+## 5a. The event catalog, repeats and labels
+
+- Each kingdom has the full catalog in its **EventTypes** rows. Leaders switch types on or off in **Leader Panel → Settings**. A new kingdom starts with only KvK Prep on.
+- The hints and unlock days are **approximate community information**, not rules, and differ between kingdoms. Leaders can correct them. Nothing is switched on automatically.
+- A kingdom's **server start date** (typed by a leader; the Kingdom Age Tracker on Kingshot.net shows when a kingdom opened) lets the panel say "server day N" and whether an event may be available yet.
+- **Repeats:** when adding a group event a leader can choose "repeat every N days" and how many in total (up to 30). They become separate events, so a changed time or a cancelled date is one edit, or "this and all later".
+- **Label:** a short tag on group events, mainly for Bear Hunt traps (Trap 1, Trap 2, Trap 3 (shell)). Create one event series per trap.
 
 ## 5. Leaders and the Leader Panel
 
@@ -62,10 +71,10 @@ Paste the new files, then **Deploy → Manage deployments → pencil → New ver
 
 | Tab | Holds |
 |---|---|
-| Kingdoms | One row per kingdom: name, Discord server and channel IDs |
+| Kingdoms | One row per kingdom: name, Discord server and channel IDs, server start date |
 | Alliances | Tags per kingdom, old-name aliases, active flag |
-| EventTypes | Event types and their kind (Group or Appointment) |
-| Events | Every event: kingdom, type, audience, start, end, note, status |
+| EventTypes | The event catalog per kingdom: kind (Group or Appointment), switched on or off, hint, approximate unlock day |
+| Events | Every event: kingdom, type, audience, start, end, note, status, label (e.g. Trap 2), series ID (events created by one repeat share it) |
 | Roster | Per player and kingdom: alliance, legion, Starter/Sub/Pending, delivery channel (Discord for now) |
 | Players | KS ID, name, time zone, dates. Codes and emails are **not** here |
 | Admins | Leaders |

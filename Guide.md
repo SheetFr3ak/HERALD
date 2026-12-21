@@ -1,11 +1,11 @@
 <!--
-  HERALD — Guide.md (player guide) · v.1.0.2 "Lookout"
+  HERALD — Guide.md (player guide) · v.1.1.0 "Lookout"
   Made By Project Sheet/Fr3aks, KS ID Number: 58403730
   Audience: normal players. Keep it short and friendly.
 -->
 
 # 📯 HERALD — Player Guide
-**📯 HERALD: Hub for Event Reminders, Alliance Legions & Duties 📯 · v.1.0.2 "Lookout"**
+**📯 HERALD: Hub for Event Reminders, Alliance Legions & Duties 📯 · v.1.1.0 "Lookout"**
 
 HERALD shows your kingdom's events **in your own time zone**, and lets you tell leaders when you can play KvK prep. Reminders through Discord come in later releases.
 
@@ -50,10 +50,10 @@ Open **Email & edit code**, then **Delete my data**, and enter your edit code. Y
 
 ## Leaders
 If you have been made a leader, a **Leader Panel** button appears. It has four tabs:
-- **Events**: add, edit, cancel, or lock events.
+- **Events**: add, edit, cancel, or lock events. For group events you can **repeat every N days** (for example Bear Hunt every 2 days, up to 30 at once). Each one can still be changed or cancelled on its own, or "this and all later". Use the **Label** for things like Trap 1, Trap 2 or Trap 3 (shell).
 - **Roster**: set each player's alliance, legion and Starter/Sub. Pending players are listed first.
 - **Slots**: pick a KvK Prep event and day, then choose the player for each slot.
-- **Settings**: kingdom name and Discord IDs, alliance tags, event types.
+- **Settings**: kingdom name, Discord IDs and server start date; alliance tags; and event types. Switch on only the events your kingdom has. The unlock days and hints are approximate, so correct them if the game says otherwise.
 
 All times you type for an event are **UTC**. The page shows your local time underneath as a check.
 
