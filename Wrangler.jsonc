@@ -1,0 +1,11 @@
+{
+  // Tells Cloudflare which folder is the website. Without this file the deploy
+  // step stops with "Could not detect a directory containing static files".
+  // This file lives in the main herald folder, NOT inside quick-clock.
+  // "name" should match your project's name in the Cloudflare dashboard.
+  "name": "herald-clock",
+  "compatibility_date": "2026-12-21",
+  "assets": {
+    "directory": "./quick-clock"
+  }
+}
